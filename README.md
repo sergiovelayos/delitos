@@ -341,6 +341,30 @@ Para resolver estos problemas se han aplicado las siguientes transformaciones:
 - **Desagregación trimestral:** Cálculo matemático para obtener cifras por trimestre individual (restando el acumulado del trimestre anterior)
 - **Normalización por población:** Cruce con datos del INE para calcular tasas por cada 1.000 habitantes
 
+### Actualización de balances trimestrales
+
+Los CSV descargados del Ministerio deben guardarse en:
+
+```text
+data/import_balances_trimestrales/
+```
+
+Convención de nombre recomendada:
+
+```text
+balance_criminalidad_YYYY_TN.csv
+```
+
+Ejemplo:
+
+```text
+balance_criminalidad_2026_T1.csv
+```
+
+Cada nuevo balance puede incluir periodos ya publicados anteriormente. Esos datos históricos deben tratarse como una versión corregida por la fuente oficial: si el CSV nuevo contiene registros de un periodo que ya existe en la base de datos, se reemplazan los registros anteriores de ese periodo antes de insertar los nuevos.
+
+Regla operativa: **el último balance publicado por el Ministerio es la fuente vigente**, incluso para periodos históricos incluidos en el fichero. Esto evita mantener cifras antiguas cuando el Ministerio corrige, consolida o reclasifica datos de balances previos.
+
 ### Diagrama de transformación de datos
 
 ![Diagrama de transformación de datos](docs/assets/diagrama_transformacion_datos.svg)
