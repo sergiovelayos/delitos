@@ -2,6 +2,10 @@
 
 Aplicación web para la visualización interactiva de datos de criminalidad en España con soporte multi-nivel (Nacional, CCAA, Provincias, Municipios).
 
+**Lectura móvil en desarrollo.** En el mapa, elige infracciones o tasa por 1.000 habitantes. Toca un territorio o su barra para ver la ficha bajo el mapa. El mapa permanece visible al desplazarte en vertical salvo en pantallas de poca altura. En Evolución, cada serie tiene su propia tarjeta de resumen.
+
+Las barras usan una escala común. Con 20 territorios o más se muestran los 10 valores más altos y los 10 más bajos. Con 10 a 19 se muestran 5 por extremo. Con menos de 10 se muestran todos una vez. La mediana incluye todos los territorios con valor válido, incluidos los ceros, sin ponderar por población.
+
 [Comparar gobiernos en desarrollo](docs/gobiernos.md) · [Abrir muestra de T1 2026](http://127.0.0.1:8012/?agrupar=gobierno)
 
 **🌐 Demo en producción:** https://delitos.hookponent.cc

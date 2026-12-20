@@ -578,121 +578,50 @@ function dibujarGrafico(datos, nivel, periodoInicial, periodoFinal, metrica = 't
     document.addEventListener('touchstart', _tooltipOutsideHandler, { passive: true });
 }
 
-// Llenar tabla de resumen con variaciones (formato pivotado: ubicaciones como columnas)
+// Cada serie conserva sus propios cierres válidos aunque haya huecos.
 function llenarTablaResumen(datos, nivel, metrica = 'tasa') {
-    const thead = document.getElementById('tabla-thead');
-    const tbody = document.getElementById('tabla-body');
-    const container = document.getElementById('tabla-container');
-
-    if (!thead || !tbody || !container) return;
-
-    // Filtrar series con suficientes datos
-    const series = datos.filter(s => s.evolucion.length >= 2);
-    if (series.length === 0) return;
-
-    // ── Cabecera dinámica ──────────────────────────────────────────────
-    const trHead = document.createElement('tr');
-    trHead.innerHTML = '<th class="col-ubicacion"></th>';
-    series.forEach((serie, i) => {
-        const th = document.createElement('th');
-        th.className = 'col-metrica';
-        const marca = document.createElement('span');
-        marca.className = 'ubicacion-color';
-        marca.style.cssText = 'display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle';
-        marca.style.background = serie.color || COLORES[i];
-        th.append(marca, serie.etiqueta || extraerNombreLegible(serie.geo, nivel));
-        trHead.append(th);
-    });
-    thead.innerHTML = '';
-    thead.appendChild(trHead);
-
-    // ── Calcular métricas por serie ────────────────────────────────────
-    const calcSerie = (serie) => {
-        const ev = serie.evolucion;
-        const primer = ev[0];
-        const ultimo = ev[ev.length - 1];
-        const getVal = (p) => metrica === 'tasa' ? p.tasa_por_mil : p.total_delitos;
-        const valorInicial = getVal(primer);
-        const valorFinal   = getVal(ultimo);
-        const valores      = ev.map(getVal);
-        const promedio     = valores.reduce((s, v) => s + v, 0) / valores.length;
-        const varAbs       = valorFinal - valorInicial;
-        const varRel       = valorInicial !== 0 ? (varAbs / valorInicial) * 100 : 0;
-
-        const fmt = (v) => metrica === 'tasa'
-            ? v.toFixed(2)
-            : Math.round(v).toLocaleString('es-ES');
-        const fmtSgn = (v) => (v >= 0 ? '+' : '') + fmt(v);
-
-        return {
-            periodoInicial: primer.periodo,
-            periodoFinal:   ultimo.periodo,
-            valorInicial,
-            valorFinal,
-            promedio,
-            varAbs,
-            varRel,
-            fmt,
-            fmtSgn
-        };
-    };
-
-    const metricas = series.map(calcSerie);
-
-    // Helper: formato de periodo trimestral
-    const fmtPeriodo = (iso) => {
-        if (!iso) return '';
-        const d = new Date(iso);
-        if (isNaN(d.getTime())) return iso;
-        const mes = d.getUTCMonth() + 1;
-        const anyo = d.getUTCFullYear();
-        const rangos = { 3: 'ene-mar', 6: 'abr-jun', 9: 'jul-sep', 12: 'oct-dic' };
-        return (rangos[mes] || iso) + ' ' + anyo;
-    };
-
-    // ── Filas pivotadas ────────────────────────────────────────────────
-    tbody.innerHTML = '';
-
-    const buildRow = (label, cells, extraClass = '') => {
-        const tr = document.createElement('tr');
-        if (extraClass) tr.classList.add(extraClass);
-        tr.innerHTML = `<td class="tabla-row-label">${label}</td>` +
-            cells.map(c => `<td class="tabla-data-cell">${c}</td>`).join('');
-        tbody.appendChild(tr);
-    };
-
-    // Periodo (shared info — shown once if all equal, else per column)
-    const mismoInicio = metricas.every(m => m.periodoInicial === metricas[0].periodoInicial);
-    const mismoFin    = metricas.every(m => m.periodoFinal   === metricas[0].periodoFinal);
-
-    if (mismoInicio) {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `<td class="tabla-row-label">Periodo</td>
-            <td class="tabla-data-cell" colspan="${series.length}">
-                ${fmtPeriodo(metricas[0].periodoInicial)} → ${mismoFin ? fmtPeriodo(metricas[0].periodoFinal) : ''}
-            </td>`;
-        tbody.appendChild(tr);
-        if (!mismoFin) {
-            buildRow('Periodo final', metricas.map(m => fmtPeriodo(m.periodoFinal)));
+    const contenedor=document.getElementById('tabla-container');
+    const lista=document.getElementById('series-resumen');
+    lista.replaceChildren();
+    const tasa=metrica==='tasa';
+    const formato=new Intl.NumberFormat('es-ES',{maximumFractionDigits:tasa?3:2});
+    const fmt=v=>formato.format(v);
+    const signo=v=>(v>0?'+':'')+fmt(v);
+    const fecha=iso=>'T'+Number(iso.slice(5,7))/3+' '+iso.slice(0,4);
+    document.getElementById('titulo-resumen').textContent='Resumen del periodo · '+(tasa?'Por 1.000 hab.':'Infracciones');
+    datos.forEach((s,i)=>{
+        if(!s.evolucion.length)return;
+        const valores=s.evolucion.map(p=>tasa?p.tasa_por_mil:p.total_delitos);
+        const inicio=valores[0],fin=valores.at(-1), n=valores.length;
+        const ordenados=[...valores].sort((a,b)=>a-b);
+        const mediana=(ordenados[Math.floor((n-1)/2)]+ordenados[Math.floor(n/2)])/2;
+        const tarjeta=document.createElement('article');
+        tarjeta.className='resumen-serie';
+        tarjeta.style.setProperty('--serie',s.color||COLORES[i]);
+        const titulo=document.createElement('h3');
+        titulo.textContent=s.etiqueta||extraerNombreLegible(s.geo,nivel);
+        const rango=document.createElement('p');
+        rango.className='nota-dato';
+        rango.textContent=fecha(s.evolucion[0].periodo)+(n>1?' – '+fecha(s.evolucion.at(-1).periodo):'')+
+            ' · '+n+(n===1?' trimestre':' trimestres con datos');
+        const cifras=document.createElement('dl');
+        for(const [etiqueta,valor] of [
+            ['Valor inicial',fmt(inicio)],['Valor final',fmt(fin)],
+            ['Promedio',fmt(valores.reduce((a,b)=>a+b,0)/n)],['Mediana',fmt(mediana)],
+            ['Variación absoluta',n>1?signo(fin-inicio):'—'],
+            ['Variación relativa',n>1 && inicio!==0?signo((fin-inicio)*100/inicio)+' %':'—']
+        ]){
+            const celda=document.createElement('div');
+            const dt=document.createElement('dt'),dd=document.createElement('dd');
+            dt.textContent=etiqueta;
+            dd.textContent=valor;
+            celda.append(dt,dd);
+            cifras.append(celda);
         }
-    } else {
-        buildRow('Periodo inicial', metricas.map(m => fmtPeriodo(m.periodoInicial)));
-        buildRow('Periodo final',   metricas.map(m => fmtPeriodo(m.periodoFinal)));
-    }
-
-    buildRow('Valor inicial', metricas.map(m => m.fmt(m.valorInicial)));
-    buildRow('Valor final',   metricas.map(m => m.fmt(m.valorFinal)));
-    buildRow('Promedio',      metricas.map(m => m.fmt(m.promedio)), 'tabla-promedio');
-    buildRow('Var. absoluta', metricas.map(m => {
-        const cls = m.varAbs >= 0 ? 'variacion-positiva' : 'variacion-negativa';
-        return `<span class="${cls}">${m.fmtSgn(m.varAbs)}</span>`;
-    }));
-    buildRow('Var. %', metricas.map(m => {
-        const cls = m.varAbs >= 0 ? 'variacion-positiva' : 'variacion-negativa';
-        return `<span class="${cls}">${(m.varRel >= 0 ? '+' : '')}${m.varRel.toFixed(1)}%</span>`;
-    }));
-
-    container.style.display = 'block';
+        tarjeta.append(titulo,rango,cifras);
+        lista.append(tarjeta);
+    });
+    contenedor.style.display=lista.childElementCount?'block':'none';
 }
 
 // Mostrar mensaje de estado

@@ -421,98 +421,6 @@
         }
 
         /* ── KPI / Summary table ── */
-        .tabla-container {
-            padding: 24px;
-        }
-
-        .tabla-container h3 {
-            font-size: 14px;
-            font-weight: 700;
-            color: #0f172a;
-            margin-bottom: 16px;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
-
-        .tabla-scroll {
-            overflow-x: auto;
-            -webkit-overflow-scrolling: touch;
-        }
-
-        .tabla-resumen {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-
-        .tabla-resumen thead th {
-            padding: 9px 14px;
-            text-align: center;
-            background: #f8fafc;
-            color: #64748b;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            border-bottom: 1px solid #e2e8f0;
-            white-space: nowrap;
-        }
-
-        .tabla-resumen thead th:first-child { border-radius: 6px 0 0 0; }
-        .tabla-resumen thead th:last-child  { border-radius: 0 6px 0 0; }
-
-        .tabla-resumen tbody td {
-            padding: 13px 14px;
-            border-bottom: 1px solid #f1f5f9;
-            color: #1a202c;
-            vertical-align: middle;
-        }
-
-        .tabla-resumen tbody tr:last-child td { border-bottom: none; }
-
-        .tabla-resumen tbody tr:hover td { background: #f8fafc; }
-
-        /* Pivot table styles */
-        .tabla-resumen thead th:first-child { text-align: left; }
-        .tabla-row-label {
-            padding: 10px 14px;
-            font-size: 11px;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #64748b;
-            white-space: nowrap;
-            border-bottom: 1px solid #f1f5f9;
-            background: #fafbfc;
-        }
-        .tabla-data-cell {
-            text-align: center;
-        }
-        .tabla-resumen tbody tr.tabla-promedio td {
-            font-weight: 700;
-            background: #f0f7ff;
-        }
-        .tabla-resumen thead .col-ubicacion {
-            min-width: 130px;
-        }
-        .tabla-resumen thead .col-metrica {
-            min-width: 80px;
-        }
-
-        .ubicacion-color {
-            display: inline-block;
-            width: 10px;
-            height: 10px;
-            border-radius: 2px;
-            margin-right: 8px;
-            vertical-align: middle;
-            -ms-flex-negative: 0;
-            flex-shrink: 0;
-        }
-
-        .variacion-positiva { color: #dc2626; font-weight: 600; }
-        .variacion-negativa { color: #16a34a; font-weight: 600; }
-
         /* ── Attribution ── */
         .attribution {
             font-size: 11px;
@@ -676,6 +584,7 @@
             .filtros-header-mobile { display: none !important; }
         }
     </style>
+    <link rel="stylesheet" href="/static/lectura.css?v=1">
 </head>
 <body>
 
@@ -843,26 +752,11 @@
             </div>
         </div><!-- /chart-card -->
 
-        <!-- KPI / Summary table card -->
-        <div class="card tabla-container" id="tabla-container" style="display: none;">
-            <h3>Resumen del periodo</h3>
-            <div class="tabla-scroll">
-                <table class="tabla-resumen">
-                    <thead id="tabla-thead">
-                        <tr>
-                            <th>Ubicación</th>
-                            <th>Inicio</th>
-                            <th>Valor inicial</th>
-                            <th>Fin</th>
-                            <th>Valor final</th>
-                            <th>Var. absoluta</th>
-                            <th>Var. %</th>
-                        </tr>
-                    </thead>
-                    <tbody id="tabla-body"></tbody>
-                </table>
-            </div>
-        </div>
+        <section id="tabla-container" style="display:none">
+            <h2 id="titulo-resumen"></h2>
+            <div id="series-resumen"></div>
+        </section>
+        <div id="fuentes"></div>
 
         <!-- Attribution -->
         <div class="attribution">
@@ -887,6 +781,6 @@
     </script>
 
     <!-- JavaScript -->
-    <script src="/static/js/comparativa.js?v=19"></script>
+    <script src="/static/js/comparativa.js?v=20"></script>
 </body>
 </html>

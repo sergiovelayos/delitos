@@ -7,7 +7,7 @@ El [modelo paralelo](capas.md) ya contiene el histórico y las tablas para dimen
 1. Abre [Evolución](http://127.0.0.1:8001/comparativa.html) con la [vista previa](capas.md#modelo-de-la-vista-previa-local) en marcha. Elige el nivel y la ubicación. **Añadir para comparar** permite seleccionar hasta cinco ubicaciones, incluso de niveles distintos.
 2. Elige una tipología. Usa **Añadir tipología** para incorporar hasta cinco series distintas en total. Completa cada selector o elimínalo con **×**.
 3. Selecciona la tasa por 1.000 habitantes o los valores absolutos, fija el intervalo y pulsa **Comparar**. Cada combinación genera una serie independiente. El color y el símbolo distinguen las tipologías y el trazo distingue las ubicaciones.
-4. Comprueba las fechas del resumen de cada serie. El gráfico deja huecos en los trimestres sin datos comparables. El resumen necesita al menos dos observaciones válidas y calcula la variación entre la primera y la última disponibles. El promedio usa solo los puntos válidos. Los intervalos efectivos pueden diferir.
+4. Comprueba las fechas del resumen de cada serie. El gráfico deja huecos en los trimestres sin datos comparables. Cada tarjeta muestra las fechas, el promedio y la mediana de los puntos válidos. La variación requiere al menos dos observaciones y se calcula entre la primera y la última disponibles. Si el valor inicial es cero, el cambio porcentual queda sin definir. Los intervalos efectivos pueden diferir.
 
 ### Prueba con la provincia de Barcelona
 
@@ -16,7 +16,7 @@ Selecciona **Provincias → Barcelona**, tasa por 1.000 habitantes y el interval
 - Agresión sexual con penetración · clasificación anterior
 - Agresión sexual con penetración · serie revisada desde la edición 2023 T1
 
-Deben aparecer dos entradas de leyenda y dos columnas en el resumen. Conserva la [separación de definiciones](auditoria_tipologias.md) al interpretar los resultados. El acumulado de transición de 2022 T4 se consulta en el mapa. No permite deducir por sí solo el trimestre individual.
+Deben aparecer dos entradas de leyenda y dos tarjetas en el resumen vertical. Conserva la [separación de definiciones](auditoria_tipologias.md) al interpretar los resultados. El acumulado de transición de 2022 T4 se consulta en el mapa. No permite deducir por sí solo el trimestre individual.
 
 Si aparece un error de carga después de actualizar la interfaz, recarga la página por completo y vuelve a seleccionar los filtros. Comprueba que se está ejecutando `app.main:app` y que el navegador ha recibido la versión de `comparativa.js` indicada en `comparativa.html`.
 

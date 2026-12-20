@@ -2,6 +2,8 @@
 
 [Vista de desarrollo](http://127.0.0.1:8012/?agrupar=gobierno) · [Datos del corte](../data/gobiernos/2026_T1.csv)
 
+En el mapa, toca un territorio o su barra para consultar su ficha. Los resultados por partido y la cobertura aparecen debajo del mapa. Las barras comparan los territorios de ambos grupos para la tipología visible. La mediana da el mismo peso a cada territorio. La tasa por partido se calcula sobre la población conjunta del grupo.
+
 ## Ámbito de las alcaldías
 
 En [Mapa](http://127.0.0.1:8001/?agrupar=gobierno) y [Evolución](http://127.0.0.1:8001/comparativa.html?agrupar=gobierno), selecciona **Agrupar por → Partido de gobierno**. Vuelve a **Territorio** para consultar las ubicaciones individuales. Los enlaces entre ambas vistas conservan la selección política. Los enlaces anteriores a `/grupos.html` redirigen al mapa.

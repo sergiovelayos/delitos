@@ -1,8 +1,8 @@
 :is(#dimension,#detalle) {margin-bottom:16px}
-:is(#dimension,#detalle) [hidden],.por-gobierno #nota-serie,.por-gobierno #stats-section,
+:is(#dimension,#detalle) [hidden],.por-gobierno #nota-serie,
 .por-gobierno .sidebar-note,.por-gobierno .ubicaciones-originales,
 .por-gobierno .controles-originales,.por-gobierno #tipologia,
-.por-gobierno .legend,.por-gobierno .info-panel {display:none!important}
+.por-gobierno .legend {display:none!important}
 :is(#dimension,#detalle) select,:is(#dimension,#detalle) input[type=search],#leyenda select {
     box-sizing:border-box;width:100%;padding:8px 9px;border:1px solid #d5dfe6;border-radius:7px;
     color:#18324a;background:white;font:13px system-ui;cursor:pointer

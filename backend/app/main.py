@@ -19,8 +19,8 @@ TOTAL = "Total infracciones penales"
 
 def pagina(nombre):
     html = (frontend_path / nombre).read_text(encoding="utf-8")
-    html = html.replace('</head>', '<link rel="stylesheet" href="/static/grupos.css?v=3"></head>')
-    scripts = '<script src="/series_local.js"></script><script src="/static/js/grupos.js?v=3"></script>'
+    html = html.replace('</head>', '<link rel="stylesheet" href="/static/grupos.css?v=4"></head>')
+    scripts = '<script src="/series_local.js"></script><script src="/static/js/grupos.js?v=4"></script>'
     return HTMLResponse(html.replace("</body>", scripts + '</body>'),
                         headers={"Cache-Control": "no-store"})
 

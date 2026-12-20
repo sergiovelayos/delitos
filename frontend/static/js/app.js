@@ -11,6 +11,9 @@ const TIPOLOGIA = null; // Total criminalidad
 let map;
 let capaActual;
 let datosDelitos = {};
+let medida = 'tasa';
+const campo = d => medida==='tasa' ? d?.tasa_por_mil : d?.total_delitos;
+const capasDato = new Map();
 let umbralesToasa = null;
 
 map = L.map('map', {zoomControl: false, minZoom: 3, maxZoom: 15, zoomSnap: 0.25});
@@ -118,7 +121,7 @@ async function cargarDatos(nivel = 'ccaa', periodo = null, tipologia = null) {
 // Calcular umbrales dinámicos
 function calcularUmbrales(datos) {
     const tasas = Object.values(datos)
-        .map(d => d.tasa_por_mil)
+        .map(campo)
         .filter(t => t > 0)
         .sort((a, b) => a - b);
     
@@ -157,7 +160,7 @@ function buscarDatosGeografia(props) {
 
 function style(feature) {
     const datos = buscarDatosGeografia(feature.properties);
-    const tasa = datos ? datos.tasa_por_mil : 0;
+    const tasa = campo(datos) ?? 0;
     
     return {
         fillColor: datos && datos.geo === 'NACIONAL' ? '#12617a' : getColor(tasa),
@@ -177,88 +180,30 @@ function highlightFeature(e) {
         fillOpacity: 0.9
     });
     layer.bringToFront();
-    updateInfoPanel(layer.feature.properties);
+
 }
 
 function resetHighlight(e) {
-    e.target.setStyle(style(e.target.feature));
-    updateInfoPanel();
+    if(!resultados.activo(e.target)) e.target.setStyle(style(e.target.feature));
 }
 
-function updateInfoPanel(props) {
-    const infoContent = document.getElementById('info-content');
-    const infoPanel = document.querySelector('.info-panel');
+function fichaTerritorio(d,nombre,layer) {
+    return {
+        nombre:nombre || (d.geo==='NACIONAL'?'España':d.geo.replace(/^(?:(?:CCAA|Provincia) )?\d+ /,'')),
+        total:d?.total_delitos, tasa:d?.tasa_por_mil, pob:d?.poblacion, valor:campo(d), layer,
+        abrir:layer?()=>seleccionarTerritorio(layer):null
+    };
+}
 
-    if (props) {
-        const nombreGeoJSON = props.NAMEUNIT;
-
-        // Usar la función centralizada de búsqueda
-        const datos = buscarDatosGeografia(props);
-
-        // Mostrar panel
-        if (infoPanel) {
-            infoPanel.style.display = 'block';
-        }
-
-        if (datos) {
-            // Periodo como rango acumulado: "ene-sep 2025"
-            const periodoSelect = document.getElementById('periodo');
-            const periodoTexto = periodoSelect ? formatearPeriodo(periodoSelect.value) : '';
-
-            // Tipo de delito seleccionado
-            const tipologiaEl = document.getElementById('tipologia');
-            const tipologiaTexto = tipologiaEl && tipologiaEl.value ? tipologiaEl.value : 'Todos los delitos';
-
-            // Calcular nivel de criminalidad
-            let nivelCriminalidad = '';
-            let colorNivel = '';
-            if (datos.geo !== 'NACIONAL' && umbralesToasa && datos.tasa_por_mil) {
-                if (datos.tasa_por_mil >= umbralesToasa.q4) {
-                    nivelCriminalidad = 'Muy alto';
-                    colorNivel = '#650037';
-                } else if (datos.tasa_por_mil >= umbralesToasa.q3) {
-                    nivelCriminalidad = 'Alto';
-                    colorNivel = '#c92344';
-                } else if (datos.tasa_por_mil >= umbralesToasa.q2) {
-                    nivelCriminalidad = 'Medio-alto';
-                    colorNivel = '#f5692c';
-                } else if (datos.tasa_por_mil >= umbralesToasa.q1) {
-                    nivelCriminalidad = 'Medio';
-                    colorNivel = '#fdb044';
-                } else {
-                    nivelCriminalidad = 'Bajo';
-                    colorNivel = '#ffed8a';
-                }
-            }
-
-            infoContent.innerHTML = `
-                <h3>${nombreGeoJSON}</h3>
-                <p style="font-size:11px;color:#94a3b8;margin-bottom:2px;text-transform:uppercase;letter-spacing:0.04em;">${tipologiaTexto}</p>
-                <p style="font-size:12px;color:#64748b;margin-bottom:10px;font-weight:500;">${periodoTexto}</p>
-                <p><strong>Total delitos:</strong> ${datos.total_delitos ? datos.total_delitos.toLocaleString('es-ES') : 'N/A'}</p>
-                <p><strong>Población:</strong> ${datos.poblacion ? datos.poblacion.toLocaleString('es-ES') : 'N/A'}</p>
-                <p><strong>Tasa por 1000 hab:</strong> ${datos.tasa_por_mil ? datos.tasa_por_mil.toFixed(2) : 'N/A'}</p>
-                ${nivelCriminalidad ? `<p style="margin-top:8px;"><strong>Nivel:</strong> <span style="color:#243448;border-left:10px solid ${colorNivel};padding-left:5px;font-weight:bold;">${nivelCriminalidad}</span></p>` : ''}
-            `;
-        } else {
-            // Mensaje adaptado al nivel geográfico
-            const nivelActual = document.getElementById('nivel-geo') ? document.getElementById('nivel-geo').value : '';
-            const msgSinDatos = nivelActual === 'municipio'
-                ? 'No hay datos disponibles en poblaciones menores de 20.000 habitantes'
-                : 'Sin datos disponibles';
-            infoContent.innerHTML = `
-                <h3>${nombreGeoJSON}</h3>
-                <p style="color:#94a3b8;font-size:12px;line-height:1.5;">${msgSinDatos}</p>
-            `;
-        }
-    } else {
-        // Ocultar panel cuando no hay props
-        if (infoPanel && window.innerWidth <= 768) {
-            infoPanel.style.display = 'none';
-        } else if (infoPanel) {
-            infoContent.innerHTML = '<p>Pasa el cursor sobre una región</p>';
-        }
-    }
+function seleccionarTerritorio(layer) {
+    limpiarSeleccion();
+    const props=layer.feature.properties;
+    const siguiente=destino(props);
+    resultados.detalle(fichaTerritorio(buscarDatosGeografia(props),props.NAMEUNIT,layer));
+    if(!siguiente || vista.nivel==='nacional')return;
+    abajo.textContent=(siguiente.nivel==='provincia'?'Ver provincias':'Ver municipios')+' · '+props.NAMEUNIT;
+    abajo.hidden=false;
+    abajo.onclick=()=>navegar(siguiente);
 }
 
 // El ámbito limita tanto las geometrías como las tasas y el ranking.
@@ -287,8 +232,7 @@ function limpiarSeleccion() {
     ultimoToque = null;
     abajo.hidden = true;
     abajo.onclick = null;
-    document.body.classList.remove('territorio-seleccionado');
-    updateInfoPanel();
+    resultados.detalle(null);
 }
 
 function actualizarNavegacion() {
@@ -317,6 +261,8 @@ map.on('click', e => {
 
 function onEachFeature(feature, layer) {
     const props = feature.properties;
+    const dato=buscarDatosGeografia(props);
+    if(dato)capasDato.set(dato,layer);
     layer.on({
         mouseover: highlightFeature,
         mouseout: resetHighlight,
@@ -330,15 +276,8 @@ function onEachFeature(feature, layer) {
                 navegar(siguiente);
                 return;
             }
-            limpiarSeleccion();
-            updateInfoPanel(props);
-            document.body.classList.add('territorio-seleccionado');
-            if (!siguiente) return;
-            ultimoToque = {layer, tiempo:ahora, punto:e.containerPoint};
-            abajo.textContent = siguiente.nivel==='ccaa' ? 'Ver comunidades' :
-                (siguiente.nivel==='provincia'?'Ver provincias':'Ver municipios')+' · '+props.NAMEUNIT;
-            abajo.hidden = vista.nivel==='nacional';
-            abajo.onclick = () => navegar(siguiente);
+            seleccionarTerritorio(layer);
+            if(siguiente)ultimoToque={layer,tiempo:ahora,punto:e.containerPoint};
         },
         dblclick(e) {
             // Algunos navegadores sintetizan dblclick sin un segundo click.
@@ -351,48 +290,43 @@ function onEachFeature(feature, layer) {
 // Actualizar leyenda
 function actualizarLeyenda() {
     const leyenda = document.querySelector('.legend');
-    if (datosDelitos.NACIONAL) {
-        leyenda.textContent = 'España · ' + datosDelitos.NACIONAL.tasa_por_mil.toFixed(2) + ' por 1.000 hab.';
-        return;
-    }
-    const registros = Object.values(datosDelitos);
-    if (registros.length === 1) {
-        const unico = registros[0];
-        leyenda.textContent = unico.geo.replace(/^(CCAA|Provincia) \d+ /, '') + ' · ' +
-            unico.tasa_por_mil.toFixed(2) + ' por 1.000 hab.';
+    const unidad=medida==='total'?'Infracciones':'Tasa por 1.000 hab.';
+    const registros=Object.values(datosDelitos);
+    if (registros.length===1) {
+        leyenda.textContent=campo(registros[0]).toLocaleString('es-ES')+' '+(medida==='total'?'infracciones':'por 1.000 hab.');
         return;
     }
     if (!umbralesToasa) {
-        leyenda.textContent = 'Sin tasas disponibles';
+        leyenda.textContent = 'Sin valores positivos';
         return;
     }
     const esMobile = window.innerWidth <= 768;
     
     leyenda.innerHTML = `
         <h4 id="legend-title" style="cursor: pointer; user-select: none; display: flex; justify-content: space-between; align-items: center;">
-            <span>Tasa por 1000 hab.</span>
+            <span>${unidad}</span>
             <span class="legend-toggle ${esMobile ? 'collapsed' : ''}">▼</span>
         </h4>
         <div class="legend-content ${esMobile ? 'collapsed' : ''}" id="legend-content">
             <div class="legend-item">
                 <div class="legend-color" style="background: #ffed8a;"></div>
-                <span>< ${umbralesToasa.q1.toFixed(1)}</span>
+                <span>< ${umbralesToasa.q1.toLocaleString('es-ES')}</span>
             </div>
             <div class="legend-item">
                 <div class="legend-color" style="background: #fdb044;"></div>
-                <span>${umbralesToasa.q1.toFixed(1)} - ${umbralesToasa.q2.toFixed(1)}</span>
+                <span>${umbralesToasa.q1.toLocaleString('es-ES')} - ${umbralesToasa.q2.toLocaleString('es-ES')}</span>
             </div>
             <div class="legend-item">
                 <div class="legend-color" style="background: #f5692c;"></div>
-                <span>${umbralesToasa.q2.toFixed(1)} - ${umbralesToasa.q3.toFixed(1)}</span>
+                <span>${umbralesToasa.q2.toLocaleString('es-ES')} - ${umbralesToasa.q3.toLocaleString('es-ES')}</span>
             </div>
             <div class="legend-item">
                 <div class="legend-color" style="background: #c92344;"></div>
-                <span>${umbralesToasa.q3.toFixed(1)} - ${umbralesToasa.q4.toFixed(1)}</span>
+                <span>${umbralesToasa.q3.toLocaleString('es-ES')} - ${umbralesToasa.q4.toLocaleString('es-ES')}</span>
             </div>
             <div class="legend-item">
                 <div class="legend-color" style="background: #650037;"></div>
-                <span>≥ ${umbralesToasa.q4.toFixed(1)}</span>
+                <span>≥ ${umbralesToasa.q4.toLocaleString('es-ES')}</span>
             </div>
         </div>
     `;
@@ -444,15 +378,6 @@ function ocultarCargando() {
     if (overlay) overlay.classList.remove('active');
 }
 
-// ── Helpers para estadísticas ──────────────────────────────────
-
-// Convierte "CASTILLA Y LEÓN" → "Castilla Y León"
-function toTitleCase(str) {
-    return str.toLowerCase().replace(/(^|\s|-)([a-záéíóúüñ\w])/gi, function(m, pre, chr) {
-        return pre + chr.toUpperCase();
-    });
-}
-
 // Obtiene la tasa nacional de referencia para el periodo/tipología actuales
 async function cargarTasaNacional(periodo, tipologia) {
     try {
@@ -461,7 +386,7 @@ async function cargarTasaNacional(periodo, tipologia) {
         var response = await fetch(url);
         var data = await response.json();
         if (data.datos && data.datos.length > 0) {
-            return data.datos[0].tasa_por_mil;
+            return data.datos[0];
         }
         return null;
     } catch (e) {
@@ -470,55 +395,12 @@ async function cargarTasaNacional(periodo, tipologia) {
     }
 }
 
-// Renderiza el bloque de estadísticas en el sidebar
-function actualizarEstadisticas(datos, tasaNacional, nivel) {
-    var section = document.getElementById('stats-section');
-    if (!section) return;
-
-    // Nivel nacional no tiene ranking con sentido
-    if (nivel === 'nacional') {
-        section.style.display = 'none';
-        return;
-    }
-
-    var entries = Object.entries(datos)
-        .map(function(kv) { return { nombre: toTitleCase(kv[1].geo.replace(/^(?:(?:CCAA|Provincia) )?\d+ /, '')), tasa: kv[1].tasa_por_mil }; })
-        .filter(function(e) { return e.tasa > 0; })
-        .sort(function(a, b) { return b.tasa - a.tasa; });
-
-    if (entries.length === 0) { section.style.display = 'none'; return; }
-
-    // Promedio simple de tasas del nivel seleccionado
-    var promedio = entries.reduce(function(s, e) { return s + e.tasa; }, 0) / entries.length;
-
-    var fmt = function(v) {
-        return v.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    };
-
-    document.getElementById('stat-promedio').textContent = fmt(promedio);
-    document.getElementById('stat-nacional').textContent = tasaNacional !== null ? fmt(tasaNacional) : '—';
-
-    function renderRanking(containerId, items) {
-        var el = document.getElementById(containerId);
-        if (!el) return;
-        el.innerHTML = items.map(function(e, i) {
-            return '<div class="ranking-item">' +
-                '<span class="ranking-pos">' + (i + 1) + '</span>' +
-                '<span class="ranking-dot" style="background:' + getColor(e.tasa) + ';"></span>' +
-                '<span class="ranking-nombre">' + e.nombre + '</span>' +
-                '<span class="ranking-valor">' + fmt(e.tasa) + '</span>' +
-                '</div>';
-        }).join('');
-    }
-
-    renderRanking('ranking-alto', entries.slice(0, 3));
-    renderRanking('ranking-bajo', entries.slice().reverse().slice(0, 3));
-
-    section.style.display = 'block';
+function actualizarEstadisticas(datos,nacional,periodo,tipo) {
+    const filas=Object.values(datos).map(d=>fichaTerritorio(d,null,capasDato.get(d)));
+    resultados.mostrar(filas,medida,formatearPeriodo(periodo)+' · '+(tipo||'Total infracciones penales'),campo(nacional));
 }
 
 // ── Toggle leyenda ──────────────────────────────────────────────
-
 // Toggle leyenda
 function toggleLegend() {
     const content = document.getElementById('legend-content');
@@ -609,6 +491,8 @@ async function cargarMapa(siguiente, datos) {
     // Reservar el doble toque a la jerarquía. El pellizco sigue disponible.
     if (nivel==='municipio') map.doubleClickZoom.enable();
     else map.doubleClickZoom.disable();
+    capasDato.clear();
+    medida=document.getElementById('medida').value;
     datosDelitos=datos;
     umbralesToasa=calcularUmbrales(datos);
     actualizarLeyenda();
@@ -619,10 +503,10 @@ async function cargarMapa(siguiente, datos) {
     } : {style,onEachFeature});
     capaActual=L.featureGroup([limites]).addTo(map);
     if (reencuadrar) {
-        const movil=window.innerWidth<=768;
+
         const bounds=ccaa || provincia ? limites.getBounds() : [[27.6,-18.2],[43.85,4.4]];
         map.fitBounds(bounds,{animate:false,paddingTopLeft:[14,14],
-            paddingBottomRight:[14,movil?112:85]});
+            paddingBottomRight:[14,20]});
     }
     if (municipios) {
         const figuras=L.geoJSON(municipios,{style,onEachFeature}).addTo(capaActual);
@@ -639,7 +523,10 @@ async function aplicarFiltros(siguiente) {
     try {
         const [datos,nacional]=await Promise.all([cargarDatos(nivel,periodo,tipo),cargarTasaNacional(periodo,tipo)]);
         await cargarMapa(destinoVista,datos);
-        actualizarEstadisticas(datosDelitos,nacional,nivel);
+        if(!document.body.classList.contains('por-gobierno')){
+            actualizarEstadisticas(datosDelitos,nacional,periodo,tipo);
+            window.scrollTo(0,0);
+        }
         if (window.innerWidth<=768) {
             document.getElementById('panel-filtros')?.classList.remove('open');
             document.getElementById('menu-overlay')?.classList.remove('active');

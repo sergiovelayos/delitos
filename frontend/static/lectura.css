@@ -1,0 +1,85 @@
+:root{--top:0px;--texto:#142c42;--muted:#52677b;--papel:#f1f5f9}
+.mapa-pagina{margin-left:272px;background:var(--papel);color:var(--texto);min-height:100vh}
+.mapa-fijo{height:48vh;height:48svh;position:sticky;top:var(--top);z-index:10;background:#fff;box-shadow:0 2px 6px #19314d18}
+.mapa-fijo #map{height:calc(100% - 42px)}
+.mapa-fijo .legend{position:absolute;top:12px;bottom:auto;right:12px;max-width:70%;max-height:calc(100% - 62px);overflow:auto;font-size:12px}
+#referencia,.cabecera,#navegacion-mapa,.acciones-nivel{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#referencia{padding:0 16px;height:42px;font-size:13px;border-bottom:1px solid #d6e0e9}
+#referencia strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#referencia span,.etiqueta-dato{color:var(--muted);font-size:12px;flex-shrink:0}
+.lectura{padding:16px;max-width:960px;margin:auto}
+.bloque,#detalle,.resumen-serie,#navegacion-mapa{background:white;border:1px solid #dce5ed;border-radius:14px;padding:18px;margin:0 0 12px;box-shadow:0 1px 3px #15345106}
+.bloque h2,#titulo-resumen{font-size:18px;font-weight:700;line-height:1.3}
+#navegacion-mapa{padding:8px 14px;font-size:13px;color:var(--muted);font-weight:600}
+#navegacion-mapa[hidden],.por-gobierno #navegacion-mapa{display:none}
+.acciones-nivel button{font:600 13px/1.3 system-ui;cursor:pointer;background:#eaf1f7;color:#173951;border:none;padding:8px 12px;border-radius:9px;min-height:44px}
+#nivel-inferior{background:#116947;color:white}
+.etiqueta-dato{padding:4px 9px;border-radius:16px;background:#edf3f7}
+.cifras{display:grid;grid-template-columns:repeat(auto-fit,minmax(25%,1fr));gap:8px;margin-top:12px;font-variant-numeric:tabular-nums}
+.cifra{min-width:0;background:#f2f6fa;padding:12px;border-radius:9px}
+.cifra span,.resumen-serie dt{color:var(--muted);font-size:12px}
+.cifra strong{display:block;font-size:20px;margin-top:4px}
+#stats-section .cifra:first-child,.central{background:#e5f5f0;color:#08654d}
+.nota-dato{color:var(--muted);font-size:13px;margin:12px 0 0;line-height:1.5}
+.lista-barras{margin:20px 0}
+.lista-barras h3{font-size:14px;margin-bottom:6px}
+.barra{background:none;border:none;color:var(--texto);display:grid;width:100%;text-align:left;align-items:center;grid-template-columns:minmax(135px,28%) 1fr 95px;font:14px/1.3 system-ui;gap:10px;padding:9px 5px;min-height:44px}
+button.barra{cursor:pointer}
+button.barra:hover,button.barra:focus-visible{background:#f1f6fa}
+.barra b{text-align:right;font-variant-numeric:tabular-nums}
+.pista{grid-area:1/2;height:9px;background:#edf1f5;border-radius:5px}
+.tinta{display:block;height:100%;border-radius:5px;background:#b64046}
+.baja .tinta{background:#3475ac}
+.barra.central{font-weight:700;background:#e5f5f0;border-radius:7px}
+.central .tinta{background:#10856c}
+.central .pista{background:#c9e6dd}
+#titulo-resumen{position:sticky;top:var(--top);background:var(--papel);padding:12px 0;z-index:5;font-size:16px}
+#series-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr));gap:12px}
+.resumen-serie{margin:0;border-top:4px solid var(--serie);overflow-wrap:anywhere;min-width:0}
+.resumen-serie h3{font-size:15px;line-height:1.4}
+.resumen-serie dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-top:14px}
+.resumen-serie dd{font-weight:650;font-size:17px;font-variant-numeric:tabular-nums}
+.resumen-serie .nota-dato{margin-top:5px}
+#fuentes{margin-top:12px}
+#resumen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#detalle .resultado{min-width:0;overflow-wrap:anywhere}
+#detalle .scroll{overflow:visible;max-height:none}
+#detalle table,#detalle tbody,#detalle tr:not([hidden]),#detalle td{display:block}
+#detalle thead{display:none}
+#detalle tr{margin:14px 0;padding:8px;background:#f5f8fb;border-radius:8px}
+#detalle tbody td{display:flex;justify-content:space-between;gap:12px;text-align:right}
+#detalle td::before{content:attr(data-label);font-weight:600;text-align:left}
+.mapa-fijo #leyenda{position:absolute;top:10px;right:10px;bottom:auto;max-height:calc(100% - 60px);overflow:auto}
+@media(max-width:768px){
+ :root{--top:52px}
+ .mapa-pagina{margin:0;padding-top:var(--top)}
+ .mapa-fijo{height:42vh;height:42svh}
+ .lectura{padding:10px 10px max(24px,env(safe-area-inset-bottom))}
+ .bloque,#detalle,.resumen-serie{padding:13px}
+ #navegacion-mapa{display:block;padding:9px 10px}
+ #ruta-mapa{margin-bottom:6px}
+ .acciones-nivel button{flex:1;padding:6px 8px}
+ .mapa-fijo .legend{padding:9px 10px;right:8px;top:auto;bottom:60px;min-width:130px}
+ #referencia{font-size:12px;padding:0 10px}
+ .cabecera h2{font-size:16px}
+ .cifra{padding:9px 6px}
+ .cifra strong{font-size:clamp(13px,3.8vw,18px)}
+ .cifra span,.etiqueta-dato{font-size:11px}
+ .barra{grid-template-columns:1fr auto;gap:6px;font-size:13px}
+ .pista{grid-area:2/1/3/3;height:7px}
+ #titulo-resumen{font-size:14px}
+ .leyenda-item{min-width:0;max-width:100%;overflow-wrap:anywhere}
+ .leyenda-item canvas{flex-shrink:0}
+ .mapa-fijo #leyenda{top:auto;bottom:60px;padding:5px;width:152px;font-size:11px}
+ #leyenda #escalas b,#leyenda>small,#leyenda #ambito{display:none}
+ #leyenda #escalas{margin:2px}
+ .mapa-fijo #leyenda select{font-size:12px;margin:0}
+}
+@media(max-height:520px){.mapa-fijo{position:relative;top:0;height:68svh}}
+#resultados-gobierno #resumen:not(:empty){background:white;border:1px solid #dce5ed;border-radius:12px;padding:12px;margin-bottom:12px}
+#resultados-gobierno .resultado{margin-top:0;font-size:13px}
+#resultados-gobierno .nota{margin-top:4px;color:#52677b;font-size:12px}
+#resultados-gobierno .dato{font-size:17px}
+#resultados-gobierno small{color:#52677b}
+#fuentes #detalle .scroll{overflow:visible;max-height:none}
+#fuentes #detalle tbody td{text-align:right}

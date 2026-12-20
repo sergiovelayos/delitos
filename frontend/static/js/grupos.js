@@ -36,6 +36,7 @@ function tablero(d,tipos,metrica,psc){
         }
         el('resumen').append(card);
     }
+    if(esMapa)el('resumen').append(nodo('p',el('estado').textContent,'nota'));
     const tr=nodo('tr','');
     for(const titulo of ['Territorio','Titular','Grupo','Habitantes',...tipos,'Fuente'])tr.append(nodo('th',titulo));
     el('cabecera').replaceChildren(tr);
@@ -54,6 +55,9 @@ function tablero(d,tipos,metrica,psc){
         }
         fila.append(td);
         el('filas').append(fila);
+    }
+    for(const fila of el('filas').rows){
+        for(const celda of fila.cells)celda.dataset.label=tr.cells[celda.cellIndex].textContent;
     }
     el('buscar').value='';
     el('buscar').oninput=()=>{
@@ -100,7 +104,7 @@ function rotular(municipios, buscar) {
 function cartografia(d,tipos,m,psc,municipal,geo,fondo){
     mapa=map;
     if(capaActual)map.removeLayer(capaActual);
-    updateInfoPanel();
+    limpiarSeleccion();
     el('leyenda').hidden=false;
     mapa.invalidateSize({animate:false});
     const ccaa=el('ccaa').value, prov=el('provincia').value;
@@ -139,6 +143,10 @@ function cartografia(d,tipos,m,psc,municipal,geo,fondo){
 
         }
         el('escalas').append(nodo('small','Escala · 0 – '+fmt(max)+(m==='tasa'?' por 1.000 hab.':' infracciones')));
+        const porId=new Map();
+        const ficha=r=>({nombre:r.nombre,partido:r.sigla||'Sin clasificar',pob:r.pob,
+            total:r.valores[t],tasa:valor(r,t,'tasa'),valor:valor(r,t,m),color:color[r.grupo],
+            layer:porId.get(r.id),motivo:color[r.grupo]?'Sin datos para esta tipología.':'Fuera de los grupos comparados.'});
         const figuras=L.geoJSON(geo,{style:f=>{
             const r=buscar(f),v=valor(r,t,m);
             return {weight:1,color:v==null?'#98a9b5':color[r.grupo],fillColor:v==null?'#cdd5dc':color[r.grupo],
@@ -147,8 +155,12 @@ function cartografia(d,tipos,m,psc,municipal,geo,fondo){
             const r=buscar(f);
             if(!r)return;
             const texto=r.nombre+' · '+(r.sigla||'Sin clasificar')+' · '+(color[r.grupo]?fmt(valor(r,t,m))+(m==='tasa'?' ‰':''):'Fuera de los grupos');
-            layer.bindTooltip(nodo('span',texto)).bindPopup(nodo('div',texto));
+            porId.set(r.id,layer);
+            layer.bindTooltip(nodo('span',texto)).on('click',()=>resultados.detalle(ficha(r)));
         }}).addTo(capas);
+        resultados.mostrar(d.territorios.filter(r=>color[r.grupo]).map(r=>({
+            ...ficha(r),abrir:()=>resultados.detalle(ficha(r))
+        })),m,el('ambito').textContent+' · '+t);
         if(municipal)rotular(figuras,buscar);
     }
     el('mapTipo').onchange=()=>{
@@ -172,6 +184,12 @@ async function cargar(){
         if(!esMapa)mostrarMensaje('Selecciona al menos una tipología.');
         else if(capas){map.removeLayer(capas);el('leyenda').hidden=true;}
         el('detalle').hidden=true;
+        if(esMapa){
+            resultados.detalle(null);
+            el('stats-section').hidden=true;
+            el('resumen').replaceChildren();
+            el('referencia').textContent='Elige una tipología';
+        }
         el('estado').textContent='Elige entre una y cinco tipologías.';
         return;
     }
@@ -261,6 +279,11 @@ function cambiar(){
     document.body.classList.toggle('por-gobierno',usar);
     el('gobierno').hidden=!usar;
     el('detalle').hidden=true;
+    if(esMapa){
+        limpiarSeleccion();
+        el('stats-section').hidden=true;
+        el('resumen').replaceChildren();
+    }
     if(!esMapa){
         const inicio=el('periodo-inicial');
         const fin=el('periodo-final');
@@ -326,9 +349,10 @@ async function iniciar(){
         </details>
         <p class="nota">PSOE incluye PSPV-PSOE, PSdeG-PSOE y PSE-EE. El partido corresponde al titular en T1 2026. La tasa divide los delitos del grupo por su población conjunta y multiplica por 1.000.</p>
         <p class="nota">Muestra provisional con mayor cobertura en grandes ciudades y Cataluña. No permite atribuir diferencias al gobierno.</p>`;
-    sidebar.append(detalle);
+    el('fuentes').append(detalle);
+    if(esMapa)el('resultados-gobierno').append(el('resumen'));
     if(esMapa){
-        document.body.insertAdjacentHTML('beforeend',`<div id="leyenda" hidden>
+        document.querySelector('.mapa-fijo').insertAdjacentHTML('beforeend',`<div id="leyenda" hidden>
             <strong id="ambito"></strong><select id="mapTipo" aria-label="Tipología del mapa"></select>
             <div id="escalas"></div><small>Gris · Fuera del grupo o sin datos</small></div>`);
     }
