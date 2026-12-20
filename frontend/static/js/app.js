@@ -98,8 +98,9 @@ async function cargarDatos(nivel = 'ccaa', periodo = null, tipologia = null) {
         
         console.log('Cargando datos desde:', url);
         const response = await fetch(url);
+        if (!response.ok) throw new Error('No se pudieron cargar las tasas');
         const data = await response.json();
-        
+
         // Crear mapa de datos
         const datosMap = {};
         data.datos.forEach(item => {
@@ -110,8 +111,7 @@ async function cargarDatos(nivel = 'ccaa', periodo = null, tipologia = null) {
         console.log('Datos cargados:', Object.keys(datosMap).length, 'registros');
         return datosMap;
     } catch (error) {
-        console.error('Error cargando datos:', error);
-        return {};
+        throw error;
     }
 }
 
@@ -261,18 +261,105 @@ function updateInfoPanel(props) {
     }
 }
 
-function onEachFeature(feature, layer) {
-    layer.on({
-        mouseover: highlightFeature,
-        mouseout: resetHighlight
-    });
+// El ámbito limita tanto las geometrías como las tasas y el ranking.
+let vista = {nivel:'ccaa'};
+let ultimoToque;
+const selectorNivel = document.getElementById('nivel-geo');
+const arriba = document.getElementById('nivel-superior');
+const abajo = document.getElementById('nivel-inferior');
+const ruta = document.getElementById('ruta-mapa');
+
+function destino(props) {
+    const id = props.NATCODE;
+    if (vista.nivel === 'nacional') return {nivel:'ccaa'};
+    if (!id || id.slice(2,4)==='20') return null;
+    if (vista.nivel === 'ccaa') {
+        return {nivel:'provincia', ccaa:id.slice(2,4), comunidad:props.NAMEUNIT};
+    }
+    if (vista.nivel === 'provincia' && !['51','52'].includes(id.slice(4,6))) {
+        return {nivel:'municipio', provincia:id.slice(4,6), nombre:props.NAMEUNIT,
+            ccaa:vista.ccaa, comunidad:vista.comunidad};
+    }
+    return null;
 }
 
+function limpiarSeleccion() {
+    ultimoToque = null;
+    abajo.hidden = true;
+    abajo.onclick = null;
+    document.body.classList.remove('territorio-seleccionado');
+    updateInfoPanel();
+}
+
+function actualizarNavegacion() {
+    limpiarSeleccion();
+    const etiquetas = {nacional:'España',ccaa:'Comunidades autónomas',provincia:'Provincias',municipio:'Municipios'};
+    const ambito = vista.nombre || vista.comunidad || 'España';
+    const vacio = !Object.keys(datosDelitos).length;
+    ruta.textContent = (vista.nivel==='nacional'?'España':ambito+' · '+etiquetas[vista.nivel]) +
+        (vacio?' · Sin datos para estos filtros':'');
+    const padre = {ccaa:{nivel:'nacional'},provincia:{nivel:'ccaa'},
+        municipio:{nivel:'provincia',ccaa:vista.ccaa,comunidad:vista.comunidad}}[vista.nivel];
+    arriba.textContent = padre ? '↑ Subir a nivel '+(padre.nivel==='nacional'?'nacional':padre.nivel==='ccaa'?'CCAA':'provincial') : '↓ Ver comunidades';
+    arriba.onclick = () => navegar(padre || {nivel:'ccaa'});
+    document.getElementById('navegacion-mapa').hidden = false;
+}
+
+function navegar(siguiente) {
+    if (!siguiente || document.getElementById('btn-aplicar').disabled) return;
+    selectorNivel.value = siguiente.nivel;
+    aplicarFiltros(siguiente);
+}
+
+map.on('click', e => {
+    if (!e.originalEvent.territorio && !document.body.classList.contains('por-gobierno')) limpiarSeleccion();
+});
+
+function onEachFeature(feature, layer) {
+    const props = feature.properties;
+    layer.on({
+        mouseover: highlightFeature,
+        mouseout: resetHighlight,
+        click(e) {
+            e.originalEvent.territorio = true;
+            const siguiente = destino(props);
+            const ahora = performance.now();
+            if (siguiente && ultimoToque?.layer===layer && ahora-ultimoToque.tiempo<380 &&
+                ultimoToque.punto.distanceTo(e.containerPoint)<32) {
+                limpiarSeleccion();
+                navegar(siguiente);
+                return;
+            }
+            limpiarSeleccion();
+            updateInfoPanel(props);
+            document.body.classList.add('territorio-seleccionado');
+            if (!siguiente) return;
+            ultimoToque = {layer, tiempo:ahora, punto:e.containerPoint};
+            abajo.textContent = siguiente.nivel==='ccaa' ? 'Ver comunidades' :
+                (siguiente.nivel==='provincia'?'Ver provincias':'Ver municipios')+' · '+props.NAMEUNIT;
+            abajo.hidden = vista.nivel==='nacional';
+            abajo.onclick = () => navegar(siguiente);
+        },
+        dblclick(e) {
+            // Algunos navegadores sintetizan dblclick sin un segundo click.
+            if (!map.hasLayer(layer) || !destino(props)) return;
+            L.DomEvent.stopPropagation(e.originalEvent);
+            navegar(destino(props));
+        }
+    });
+}
 // Actualizar leyenda
 function actualizarLeyenda() {
     const leyenda = document.querySelector('.legend');
     if (datosDelitos.NACIONAL) {
         leyenda.textContent = 'España · ' + datosDelitos.NACIONAL.tasa_por_mil.toFixed(2) + ' por 1.000 hab.';
+        return;
+    }
+    const registros = Object.values(datosDelitos);
+    if (registros.length === 1) {
+        const unico = registros[0];
+        leyenda.textContent = unico.geo.replace(/^(CCAA|Provincia) \d+ /, '') + ' · ' +
+            unico.tasa_por_mil.toFixed(2) + ' por 1.000 hab.';
         return;
     }
     if (!umbralesToasa) {
@@ -486,82 +573,81 @@ function contextoMunicipal(grupo, municipios) {
     }).catch(error => console.warn('Sin referencias cartográficas', error));
 }
 
-// Cargar mapa
-async function cargarMapa(nivel = 'ccaa') {
-    try {
-        const archivos = {ccaa: 'comunidades', provincia: 'provincias', nacional: 'nacional'};
-        let geojson;
-        if (nivel === 'municipio') {
-            const ids = Object.keys(datosDelitos).sort();
-            geojson = {type: 'FeatureCollection', features: []};
-            if (ids.length) {
-                const response = await fetch('/api/mapa/municipios.geojson?codigos=' + ids.join(','));
-                if (!response.ok) throw new Error(response.statusText);
-                geojson = await response.json();
-                if (geojson.sin_geometria.length) console.warn('Sin geometría', geojson.sin_geometria);
-            }
+async function geometria(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error('No se pudo cargar la cartografía');
+    return response.json();
+}
+
+async function cargarMapa(siguiente, datos) {
+    const {nivel, ccaa, provincia} = siguiente;
+    const archivos = {ccaa:'comunidades', provincia:'provincias', nacional:'nacional', municipio:'provincias'};
+    const contorno = await geometria(GEOJSON_PATH+'/'+archivos[nivel]+'.geojson?v=3');
+    if (ccaa || provincia) {
+        contorno.features = contorno.features.filter(f=>{
+            const id=f.properties.NATCODE;
+            return (!ccaa || id.slice(2,4)===ccaa) && (!provincia || id.slice(4,6)===provincia);
+        });
+        if (!contorno.features.length) throw new Error('Límite territorial no disponible');
+        if (nivel==='provincia') {
+            const claves = new Set(['CCAA '+ccaa,...contorno.features.map(f=>'Provincia '+f.properties.NATCODE.slice(4,6))]);
+            datos=Object.fromEntries(Object.entries(datos).filter(([id])=>claves.has(id)));
         } else {
-            const response = await fetch(GEOJSON_PATH + '/' + archivos[nivel] + '.geojson?v=3');
-            if (!response.ok) throw new Error(response.statusText);
-            geojson = await response.json();
+            datos=Object.fromEntries(Object.entries(datos).filter(([id])=>id.startsWith(provincia)));
         }
-
-        updateInfoPanel();
-        if (capaActual) map.removeLayer(capaActual);
-        if (nivel === 'municipio') {
-            const response = await fetch(GEOJSON_PATH + '/provincias.geojson?v=3');
-            const fondo = L.geoJSON(await response.json(), {
-                interactive: false, style: {color: '#a0acaf', weight: 1, fillColor: '#eef1ec', fillOpacity: 1}
-            });
-            capaActual = L.featureGroup([fondo]).addTo(map);
-            const municipios = L.geoJSON(geojson, {style, onEachFeature}).addTo(capaActual);
-            contextoMunicipal(capaActual, municipios);
-            return;
-        }
-
-        capaActual = L.geoJSON(geojson, {
-            style: style,
-            onEachFeature: onEachFeature
-        }).addTo(map);
-
-
-    } catch (error) {
-        console.error('Error cargando GeoJSON:', error);
+    }
+    let municipios;
+    if (nivel==='municipio') {
+        const ids=Object.keys(datos).sort();
+        municipios=ids.length ? await geometria('/api/mapa/municipios.geojson?codigos='+ids.join(',')) :
+            {type:'FeatureCollection',features:[]};
+        if (municipios.sin_geometria?.length) console.warn('Sin geometría',municipios.sin_geometria);
+    }
+    if (document.body.classList.contains('por-gobierno')) return;
+    const reencuadrar = vista.nivel!==nivel || vista.ccaa!==ccaa || vista.provincia!==provincia;
+    vista=siguiente;
+    // Reservar el doble toque a la jerarquía. El pellizco sigue disponible.
+    if (nivel==='municipio') map.doubleClickZoom.enable();
+    else map.doubleClickZoom.disable();
+    datosDelitos=datos;
+    umbralesToasa=calcularUmbrales(datos);
+    actualizarLeyenda();
+    actualizarNavegacion();
+    if (capaActual) map.removeLayer(capaActual);
+    const limites=L.geoJSON(contorno,nivel==='municipio' ? {
+        interactive:false,style:{color:'#a0acaf',weight:1,fillColor:'#eef1ec',fillOpacity:1}
+    } : {style,onEachFeature});
+    capaActual=L.featureGroup([limites]).addTo(map);
+    if (reencuadrar) {
+        const movil=window.innerWidth<=768;
+        const bounds=ccaa || provincia ? limites.getBounds() : [[27.6,-18.2],[43.85,4.4]];
+        map.fitBounds(bounds,{animate:false,paddingTopLeft:[14,14],
+            paddingBottomRight:[14,movil?112:85]});
+    }
+    if (municipios) {
+        const figuras=L.geoJSON(municipios,{style,onEachFeature}).addTo(capaActual);
+        contextoMunicipal(capaActual,figuras);
     }
 }
 
-// Aplicar filtros seleccionados
-async function aplicarFiltros() {
+async function aplicarFiltros(siguiente) {
+    const nivel=selectorNivel.value;
+    const destinoVista=siguiente || (vista.nivel===nivel?vista:{nivel});
+    const periodo=document.getElementById('periodo').value;
+    const tipo=document.getElementById('tipologia').value || null;
     mostrarCargando();
     try {
-        // Obtener valores seleccionados
-        const nivelSeleccionado = document.getElementById('nivel-geo').value;
-        const periodoSeleccionado = document.getElementById('periodo').value;
-        const tipologiaSeleccionada = document.getElementById('tipologia').value || null;
-
-        // Cargar nuevos datos
-        datosDelitos = await cargarDatos(nivelSeleccionado, periodoSeleccionado, tipologiaSeleccionada);
-
-        // Calcular umbrales
-        umbralesToasa = calcularUmbrales(datosDelitos);
-
-        // Actualizar leyenda
-        actualizarLeyenda();
-
-        // Recargar mapa
-        await cargarMapa(nivelSeleccionado);
-
-        // Estadísticas: promedio nivel + nacional + ranking
-        var tasaNacional = await cargarTasaNacional(periodoSeleccionado, tipologiaSeleccionada);
-        actualizarEstadisticas(datosDelitos, tasaNacional, nivelSeleccionado);
-
-        // Cerrar panel en móvil
-        if (window.innerWidth <= 768) {
-            var panel = document.getElementById('panel-filtros');
-            var overlay = document.getElementById('menu-overlay');
-            if (panel) panel.classList.remove('open');
-            if (overlay) overlay.classList.remove('active');
+        const [datos,nacional]=await Promise.all([cargarDatos(nivel,periodo,tipo),cargarTasaNacional(periodo,tipo)]);
+        await cargarMapa(destinoVista,datos);
+        actualizarEstadisticas(datosDelitos,nacional,nivel);
+        if (window.innerWidth<=768) {
+            document.getElementById('panel-filtros')?.classList.remove('open');
+            document.getElementById('menu-overlay')?.classList.remove('active');
         }
+    } catch (error) {
+        selectorNivel.value=vista.nivel;
+        ruta.textContent='Error al cargar el mapa. Vuelve a intentarlo.';
+        console.error(error);
     } finally {
         ocultarCargando();
     }
@@ -574,24 +660,7 @@ async function init() {
     await cargarPeriodos();
     await cargarTipologias();
     
-    // Cargar datos
-    datosDelitos = await cargarDatos();
-    console.log('Datos cargados:', Object.keys(datosDelitos).length, 'CCAA');
-    
-    // Calcular umbrales
-    umbralesToasa = calcularUmbrales(datosDelitos);
-    
-    // Actualizar leyenda
-    actualizarLeyenda();
-    
-    // Cargar mapa
-    await cargarMapa();
-
-    // Estadísticas: promedio nivel + nacional + ranking
-    var periodoInicial = document.getElementById('periodo').value;
-    var tasaNacional = await cargarTasaNacional(periodoInicial, null);
-    actualizarEstadisticas(datosDelitos, tasaNacional, 'ccaa');
-
+    await aplicarFiltros();
     // Inicializar leyenda colapsada en móvil
     if (window.innerWidth <= 768) {
         setTimeout(() => {
@@ -608,7 +677,7 @@ async function init() {
     const btnAplicar = document.getElementById('btn-aplicar');
     if (btnAplicar) {
         btnAplicar.disabled = false;
-        btnAplicar.addEventListener('click', aplicarFiltros);
+        btnAplicar.addEventListener('click', () => aplicarFiltros());
         console.log('Listener de aplicar filtros añadido');
     } else {
         console.error('No se encontró el botón aplicar filtros');

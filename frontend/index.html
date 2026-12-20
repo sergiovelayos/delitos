@@ -777,6 +777,31 @@
             .mobile-topbar      { display: none !important; }
             .filtros-header-mobile { display: none !important; }
         }
+        #navegacion-mapa {
+            position:fixed; z-index:51; bottom:22px; left:292px;
+            max-width:calc(100% - 500px); padding:10px 12px;
+            background:#fff; border:1px solid #d5e0e9; border-radius:14px;
+            box-shadow:0 3px 14px #18365022;
+        }
+        .por-gobierno #navegacion-mapa {display:none}
+        #ruta-mapa {color:#465d71; font-size:12px; font-weight:600; margin-bottom:6px}
+        .acciones-nivel {display:flex; gap:7px}
+        .acciones-nivel button {
+            cursor:pointer; padding:8px 12px; min-height:44px; border:0;
+            border-radius:9px; background:#e9f1f7; color:#173951;
+            font:600 13px/1.3 system-ui; touch-action:manipulation;
+        }
+        #nivel-inferior {background:#116947;color:white}
+        .acciones-nivel button:hover {filter:brightness(.94)}
+        .acciones-nivel button:focus-visible {outline:3px solid #308ac3}
+        @media(max-width:768px) {
+            #navegacion-mapa {left:10px;right:10px;bottom:max(19px,env(safe-area-inset-bottom));max-width:none;padding:8px 10px}
+            .acciones-nivel button {flex:1;padding:6px;font-size:12px}
+            .legend {bottom:calc(110px + env(safe-area-inset-bottom))}
+            .info-panel {bottom:calc(115px + env(safe-area-inset-bottom));pointer-events:none}
+            .territorio-seleccionado .legend {display:none}
+            body:not(.territorio-seleccionado) .info-panel {display:none!important}
+        }
     </style>
 </head>
 <body>
@@ -829,6 +854,7 @@
                         <option value="municipio">Municipios</option>
                         <option value="nacional">Nacional</option>
                     </select>
+                    <p style="font-size:12px;color:#52687d;line-height:1.45;margin-top:8px">Toca dos veces una comunidad para ver sus provincias, o una provincia para ver sus municipios.</p>
                 </div>
             </div>
 
@@ -902,6 +928,13 @@
 
     <!-- ── Map (fills right side on desktop, full height on mobile) ── -->
     <div id="map"></div>
+    <nav id="navegacion-mapa" aria-label="Niveles del mapa" hidden>
+        <div id="ruta-mapa" aria-live="polite"></div>
+        <div class="acciones-nivel">
+            <button type="button" id="nivel-superior"></button>
+            <button type="button" id="nivel-inferior" hidden></button>
+        </div>
+    </nav>
 
     <!-- Loading overlay + progress bar (shown during aplicarFiltros) -->
     <div id="map-loading-overlay"></div>
@@ -963,6 +996,6 @@
     </script>
 
     <!-- App JS -->
-    <script src="/static/js/app.js?v=25"></script>
+    <script src="/static/js/app.js?v=26"></script>
 </body>
 </html>

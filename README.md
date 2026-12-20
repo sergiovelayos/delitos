@@ -273,6 +273,12 @@ ingress:
 
 ## Mapas locales
 
+### Navegar por el territorio
+
+En **Mapa → Agrupar por → Territorio** la vista inicial muestra las comunidades autónomas. Haz doble toque o doble clic en una comunidad para mostrar sus provincias y en una provincia para ver los municipios con datos. Un toque muestra la ficha y ofrece el mismo recorrido mediante un botón inferior. Para volver, pulsa **Subir a nivel…**. Desde la vista nacional, **Ver comunidades** recupera el mapa inicial.
+
+Se mantienen el periodo y la tipología. La leyenda y el ranking se calculan para el ámbito visible, y el indicador nacional mantiene España como referencia. Las comunidades uniprovinciales conservan el paso provincial. Ceuta y Melilla no tienen desglose municipal en la serie. Al agrupar por partido se usan los filtros propios de alcaldías y presidencias.
+
 El mapa usa límites del IGN y un fondo azul sin teselas de CARTO. Leaflet 1.9.4 y Chart.js 4.4.1 se sirven desde `frontend/static/vendor/` con sus licencias. Los balances nuevos no requieren descargar mapas.
 
 | Vista | Qué se muestra |
