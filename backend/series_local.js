@@ -3,6 +3,7 @@
     const selector = document.getElementById('tipologia');
     const periodo = document.getElementById('periodo');
     const nota = document.createElement('div');
+    nota.id = 'nota-serie';
     nota.setAttribute('role', 'status');
     nota.style.cssText = 'font-size:12px;line-height:1.45;margin:8px 0;color:#305069;background:#edf5fb;border-left:3px solid #4285a6;padding:8px 10px';
     selector.after(nota);
@@ -19,6 +20,7 @@
             return;
         }
         const {catalogo, total} = await response.json();
+        selector.dataset.compatibles = JSON.stringify(catalogo.filter(s=>s.periodos.includes('2026-03-01')).map(s=>s.tipo));
         const grupos = new Map();
         selector.replaceChildren(new Option(total, ''));
         for (const {tipo, clase} of catalogo) {
@@ -170,34 +172,42 @@
                 datos.push({geo: lugar.geo, evolucion, etiqueta: lugar.nombre + ' · ' + nombre,
                     color: colores[i], punto: puntos[i], trazo: trazos[j], i});
             }
-            const visibles = datos.filter(s => s.evolucion.length);
-            if (!visibles.length) return mostrarMensaje('Sin trimestres comparables en este intervalo. Consulta los acumulados en el mapa.');
-            ocultarMensaje();
-            dibujarGrafico(visibles, null, inicio, fin, metrica);
-            const leyenda = document.getElementById('leyenda-grafico');
-            leyenda.replaceChildren();
-            for (const serie of datos) {
-                const item = document.createElement('div');
-                item.className = 'leyenda-item';
-                const marca = document.createElement('span');
-                marca.style.color = serie.color;
-                marca.textContent = simbolos[serie.i];
-                const linea = document.createElement('canvas');
-                linea.width = 42;
-                linea.height = 10;
-                const ctx = linea.getContext('2d');
-                ctx.strokeStyle = serie.color;
-                ctx.lineWidth = 3;
-                ctx.setLineDash(serie.trazo);
-                ctx.moveTo(0, 5);
-                ctx.lineTo(42, 5);
-                ctx.stroke();
-                item.append(linea, marca, serie.etiqueta + (serie.evolucion.length ? '' : ' (sin datos comparables)'));
-                leyenda.append(item);
-            }
+            representar(datos, inicio, fin, metrica);
         } catch (error) {
             console.error(error);
             if (turno === solicitud) mostrarMensaje('Error al cargar los datos');
         }
+    };
+
+    function representar(datos, inicio, fin, metrica) {
+        const visibles = datos.filter(s => s.evolucion.length);
+        if (!visibles.length) return mostrarMensaje('Sin trimestres comparables en este intervalo. Consulta los acumulados en el mapa.');
+        ocultarMensaje();
+        dibujarGrafico(visibles, null, inicio, fin, metrica);
+        const leyenda = document.getElementById('leyenda-grafico');
+        leyenda.replaceChildren();
+        for (const serie of datos) {
+            const item = document.createElement('div');
+            item.className = 'leyenda-item';
+            const marca = document.createElement('span');
+            marca.style.color = serie.color;
+            marca.textContent = simbolos[serie.i];
+            const linea = document.createElement('canvas');
+            linea.width = 42;
+            linea.height = 10;
+            const ctx = linea.getContext('2d');
+            ctx.strokeStyle = serie.color;
+            ctx.lineWidth = 3;
+            ctx.setLineDash(serie.trazo);
+            ctx.moveTo(0, 5);
+            ctx.lineTo(42, 5);
+            ctx.stroke();
+            item.append(linea, marca, serie.etiqueta + (serie.evolucion.length ? '' : ' (sin datos comparables)'));
+            leyenda.append(item);
+        }
+    }
+    window.mostrarSeriesGrupos = (datos, inicio, fin, metrica) => {
+        ++solicitud;
+        representar(datos, inicio, fin, metrica);
     };
 })();

@@ -614,6 +614,7 @@ async function init() {
         console.error('No se encontró el botón aplicar filtros');
     }
     
+    await window.Grupos?.iniciar();
     console.log('Aplicación inicializada');
 }
 

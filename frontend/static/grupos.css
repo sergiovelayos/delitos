@@ -1,0 +1,38 @@
+:is(#dimension,#detalle) {margin-bottom:16px}
+:is(#dimension,#detalle) [hidden],.por-gobierno #nota-serie,.por-gobierno #stats-section,
+.por-gobierno .sidebar-note,.por-gobierno .ubicaciones-originales,
+.por-gobierno .controles-originales,.por-gobierno #tipologia,
+.por-gobierno .legend,.por-gobierno .info-panel {display:none!important}
+:is(#dimension,#detalle) select,:is(#dimension,#detalle) input[type=search],#leyenda select {
+    box-sizing:border-box;width:100%;padding:8px 9px;border:1px solid #d5dfe6;border-radius:7px;
+    color:#18324a;background:white;font:13px system-ui;cursor:pointer
+}
+:is(#dimension,#detalle) label,:is(#dimension,#detalle) summary {font-size:13px;color:#294256;cursor:pointer}
+:is(#dimension,#detalle) label:not(.check) {display:block;margin:10px 0 5px;font-weight:600;font-size:12px}
+:is(#dimension,#detalle) .check {display:flex;align-items:flex-start;gap:7px;margin:9px 0;line-height:1.35}
+:is(#dimension,#detalle) input[type=checkbox]{accent-color:#147553;flex-shrink:0;width:15px;height:15px;margin-top:1px}
+:is(#dimension,#detalle) details{margin-top:10px;border:1px solid #dce5eb;border-radius:7px;background:white;padding:9px}
+:is(#dimension,#detalle) summary{font-weight:600;line-height:1.4}
+#tipos{max-height:250px;overflow:auto}
+:is(#dimension,#detalle) .nota,#estado,#formas {font-size:12px;line-height:1.45;color:#455e73;margin:8px 0}
+#estado:not(:empty){border-radius:6px;padding:8px;background:#fff3d8;color:#784b0b}
+#resumen .resultado{border-left:3px solid var(--party);padding:4px 8px;margin-top:12px;font-size:13px}
+#resumen strong {color:var(--party)}
+#resumen .valor{margin-top:6px;font-size:12px}
+#resumen .dato{font-size:18px;font-weight:650;color:#16324c}
+:is(#dimension,#detalle) .scroll {overflow:auto;max-height:320px}
+:is(#dimension,#detalle) td,:is(#dimension,#detalle) th{padding:5px;border-bottom:1px solid #edf2f7;font-size:12px;text-align:left}
+:is(#dimension,#detalle) a{color:#176897}
+#leyenda{position:fixed;right:16px;bottom:28px;z-index:51;width:230px;padding:14px;background:white;border-radius:12px;
+ box-shadow:0 3px 20px #17314c22;font:13px/1.5 system-ui;color:#24374a}
+#leyenda select{margin:6px 0}
+#escalas span{display:flex;align-items:center;justify-content:space-between;font-weight:600}
+#escalas{margin:5px 0}
+#leyenda small{display:block;color:#546a7a}
+.etiqueta{pointer-events:none;text-align:center;white-space:nowrap;font:bold 12px/18px Arial,sans-serif}
+.etiqueta span{padding:2px 4px;background:#ffffffec;border-radius:4px;box-shadow:0 1px 3px #18324125}
+@media(max-width:768px){#leyenda{right:7px;bottom:24px;width:185px;padding:9px;font-size:12px}}
+
+#escalas b{display:block;font-size:16px;margin-bottom:5px}
+#escalas .nota{margin-top:5px}
+#dimension select:focus-visible,#dimension input:focus-visible{outline:2px solid #148358}

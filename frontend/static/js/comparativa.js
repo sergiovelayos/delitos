@@ -772,6 +772,7 @@ async function init() {
         btnComparar.addEventListener('click', cargarEvolucion);
     }
 
+    await window.Grupos?.iniciar();
     console.log('Comparativa inicializada');
 }
 

@@ -4,9 +4,9 @@ from datetime import date
 from pathlib import Path
 from typing import Literal, Optional
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 
 from app.grupos import instalar
 from app.database import get_db_connection
@@ -19,7 +19,9 @@ TOTAL = "Total infracciones penales"
 
 def pagina(nombre):
     html = (frontend_path / nombre).read_text(encoding="utf-8")
-    return HTMLResponse(html.replace("</body>", '<script src="/series_local.js"></script></body>'),
+    html = html.replace('</head>', '<link rel="stylesheet" href="/static/grupos.css?v=3"></head>')
+    scripts = '<script src="/series_local.js"></script><script src="/static/js/grupos.js?v=3"></script>'
+    return HTMLResponse(html.replace("</body>", scripts + '</body>'),
                         headers={"Cache-Control": "no-store"})
 
 
@@ -135,8 +137,9 @@ instalar(app, consultar)
 
 
 @app.get("/grupos.html")
-def grupos_html():
-    return FileResponse(frontend_path / "grupos.html")
+def grupos_html(request: Request):
+    # Mantener los enlaces compartidos antes de integrar los filtros.
+    return RedirectResponse('/?' + request.url.include_query_params(agrupar='gobierno').query)
 
 
 app.mount("/", interfaz)
