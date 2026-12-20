@@ -2,6 +2,16 @@
 
 [Vista de desarrollo](http://127.0.0.1:8012/grupos.html) · [Datos del corte](../data/gobiernos/2026_T1.csv)
 
+## Ámbito de las alcaldías
+
+En **Municipios** elige toda España, una comunidad o una provincia. El mapa se centra en la zona y los indicadores y la evolución se recalculan para ese conjunto. Los nombres se muestran al elegir una comunidad o provincia. El nivel **CCAA y ciudades autónomas** compara presidencias y desactiva esos filtros.
+
+- [Cataluña con PSC](http://127.0.0.1:8001/grupos.html?ccaa=C09&psc=true). Al seleccionar Cataluña se incluye el PSC por defecto. Si desmarcas la casilla, el grupo PSOE queda sin muestra y no se imputa un cero.
+- [Comunidad de Madrid](http://127.0.0.1:8001/grupos.html?ccaa=C13).
+- [Provincia de Barcelona](http://127.0.0.1:8001/grupos.html?ccaa=C09&provincia=P08&psc=true).
+
+La dirección conserva los filtros aplicados. En la sesión de desarrollo actual los puertos 8001 y 8012 sirven esta rama desde la misma base de pruebas.
+
 ## Alcance
 
 La composición política es una reconstrucción provisional para enero–marzo de 2026. Se estudia el partido o candidatura de la alcaldía o presidencia, incluidas las presidencias en funciones. Ganar una elección no basta para atribuir un gobierno. La muestra no permite estimar efectos causales ni extrapolar las tasas a todos los municipios de España.

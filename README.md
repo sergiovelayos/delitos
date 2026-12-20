@@ -273,7 +273,7 @@ ingress:
 
 ## Mapas locales
 
-El mapa usa límites del IGN y un fondo azul sin teselas de CARTO. Leaflet y Chart.js siguen cargándose por CDN. Los balances nuevos no requieren descargar mapas.
+El mapa usa límites del IGN y un fondo azul sin teselas de CARTO. Leaflet 1.9.4 y Chart.js 4.4.1 se sirven desde `frontend/static/vendor/` con sus licencias. Los balances nuevos no requieren descargar mapas.
 
 | Vista | Qué se muestra |
 |---|---|

@@ -3,16 +3,30 @@ import csv
 import io
 from collections import defaultdict
 from datetime import date
-from typing import List, Literal
+from typing import List, Literal, Optional
 from fastapi import HTTPException, Query
 
 CORTE = date(2026, 3, 1)
 
 
 def instalar(app, consultar):
+    @app.get('/api/grupos/ambitos')
+    def ambitos():
+        return consultar("""SELECT DISTINCT c.id AS ccaa, c.nombre AS comunidad,
+                            p.id AS provincia, p.nombre AS nombre
+            FROM analisis.delitos_csv d JOIN modelo.territorio t ON t.id=d.territorio
+            JOIN modelo.territorio p ON p.id=t.superior AND p.nivel='provincia'
+            JOIN modelo.territorio c ON c.id=p.superior AND c.nivel='ccaa'
+            WHERE d.nivel='municipio' AND d.periodo=%s AND d.tipo='Total infracciones penales'
+            AND d.habitantes>0 AND d.trimestral IS NOT NULL ORDER BY c.nombre,p.nombre""", (CORTE,))
+
     @app.get('/api/grupos')
     def grupos(nivel: Literal['municipio','ccaa']='municipio', psc: bool=False,
+               ccaa: Optional[str]=Query(None,pattern='^C[0-9]{2}$'),
+               provincia: Optional[str]=Query(None,pattern='^P[0-9]{2}$'),
                tipo: List[str]=Query(default=['Hurtos'], min_length=1, max_length=5)):
+        if nivel!='municipio' and (ccaa or provincia):
+            raise HTTPException(422,'El ámbito territorial solo se aplica a alcaldías')
         if len(set(tipo)) != len(tipo):
             raise HTTPException(422,'Tipologías repetidas')
         pub = consultar("""SELECT id,convert_from(contenido,'UTF8') AS csv FROM archivo.publicacion
@@ -22,10 +36,16 @@ def instalar(app, consultar):
         fuentes = {r['territorio']:r for r in csv.DictReader(io.StringIO(pub[0]['csv']),delimiter=';')}
         base = consultar("""SELECT d.territorio AS id,t.nombre,d.habitantes AS pob,g.partido_titular AS sigla
           FROM analisis.delitos_csv d JOIN modelo.territorio t ON t.id=d.territorio
+          LEFT JOIN modelo.territorio p ON p.id=t.superior
           LEFT JOIN modelo.gobierno g ON g.territorio=d.territorio AND g.publicacion=%s
             AND g.vigencia @> daterange('2026-01-01','2026-04-01')
           WHERE d.nivel=%s AND d.periodo=%s AND d.tipo='Total infracciones penales'
-            AND d.habitantes>0 AND d.trimestral IS NOT NULL ORDER BY t.nombre""",(pub[0]['id'],nivel,CORTE))
+            AND d.habitantes>0 AND d.trimestral IS NOT NULL
+            AND (%s::text IS NULL OR p.superior=%s)
+            AND (%s::text IS NULL OR p.id=%s)
+          ORDER BY t.nombre""",(pub[0]['id'],nivel,CORTE,ccaa,ccaa,provincia,provincia))
+        if not base:
+            raise HTTPException(422,'No hay municipios para el ámbito elegido')
         miembros = {'PSOE':[], 'PP':[]}
         for r in base:
             ref = fuentes.get(r['id'],{}) if r['sigla'] else {}
