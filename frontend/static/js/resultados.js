@@ -82,7 +82,7 @@ const resultados = (() => {
         }else{
             lista(k+' valores más altos',datos.slice(-k).reverse(),'alta');
             panel.append(centro);
-            lista(k+' valores más bajos',datos.slice(0,k),'baja');
+            lista(k+' valores más bajos',datos.slice(0,k).reverse(),'baja');
         }
         panel.append(nodo('p',medida+' · Misma escala para todas las barras. Cada territorio cuenta una vez. Se incluyen ceros y se excluyen datos ausentes.','nota-dato'));
     }

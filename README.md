@@ -2,11 +2,11 @@
 
 Aplicación web para la visualización interactiva de datos de criminalidad en España con soporte multi-nivel (Nacional, CCAA, Provincias, Municipios).
 
-**Lectura móvil en desarrollo.** En el mapa, elige infracciones o tasa por 1.000 habitantes. Toca un territorio o su barra para ver la ficha bajo el mapa. El mapa permanece visible al desplazarte en vertical salvo en pantallas de poca altura. En Evolución, cada serie tiene su propia tarjeta de resumen.
+**Lectura móvil.** En el mapa, elige infracciones o tasa por 1.000 habitantes. Toca un territorio o su barra para ver la ficha bajo el mapa. El mapa permanece visible al desplazarte en vertical salvo en pantallas de poca altura. En Evolución, cada serie tiene su propia tarjeta de resumen.
 
 Las barras usan una escala común. Con 20 territorios o más se muestran los 10 valores más altos y los 10 más bajos. Con 10 a 19 se muestran 5 por extremo. Con menos de 10 se muestran todos una vez. La mediana incluye todos los territorios con valor válido, incluidos los ceros, sin ponderar por población.
 
-[Comparar gobiernos en desarrollo](docs/gobiernos.md) · [Abrir muestra de T1 2026](http://127.0.0.1:8012/?agrupar=gobierno)
+[Comparar gobiernos](docs/gobiernos.md) · [Abrir muestra de T1 2026](https://delitos.hookponent.cc/?agrupar=gobierno)
 
 **🌐 Demo en producción:** https://delitos.hookponent.cc
 
@@ -229,6 +229,8 @@ Abre [el mapa](http://localhost:8001/) o [Evolución](http://localhost:8001/comp
 
 ## 🔧 Despliegue en Producción
 
+[Actualizar GitHub, ensayar, desplegar y volver a la versión anterior](docs/despliegue.md).
+
 El servicio `app.main:app` lee las capas versionadas. Antes de reiniciar, comprueba que la base de destino contiene `analisis.delitos_csv` y prueba el arranque en otro puerto. Una carga confirmada en la misma base de producción afecta a la web sin reiniciar el servicio. Usa una base separada para ensayar importaciones.
 
 ### Servicio systemd
@@ -358,7 +360,7 @@ El segundo script une los recintos autonómicos originales antes de simplificar 
 
 ## Comparaciones por grupos
 
-[Propuesta de modelo de datos y reglas de comparación](docs/comparaciones.md). Las tablas de dimensiones ya existen en el modelo paralelo. La interfaz de grupos y las fuentes de gobierno y demografía adicionales están pendientes.
+[Propuesta de modelo de datos y reglas de comparación](docs/comparaciones.md). Las tablas de dimensiones ya existen en el modelo paralelo. La comparación por gobierno utiliza una muestra provisional. Quedan pendientes otras dimensiones demográficas.
 
 ## 🔮 Roadmap
 
