@@ -26,12 +26,23 @@
            MAP — fills the space right of sidebar
         ══════════════════════════════════════ */
         #map {
+            background: #94baca;
             position: fixed;
             top: 0;
             left: 272px;
             right: 0;
             bottom: 0;
             z-index: 1;
+        }
+
+        .nombre-municipal {
+            pointer-events: none;
+            white-space: nowrap;
+            color: #172a3d;
+            font: bold 12px/16px Arial, sans-serif;
+            text-shadow: 0 0 3px white;
+            -webkit-text-stroke: 3px white;
+            paint-order: stroke fill;
         }
 
         /* Leaflet attribution */
@@ -873,7 +884,7 @@
             </div>
 
             <div class="sidebar-note">
-                Serie 2015–2025 · Tasa por cada 1.000 hab.<br>
+                Acumulado desde enero · Tasa por cada 1.000 hab.<br>
                 Fuente: Ministerio del Interior · INE<br>
                 <a href="https://www.linkedin.com/in/sergiovelayos/" target="_blank" rel="noopener">Sergio Velayos</a>
                 &nbsp;·&nbsp;
@@ -884,7 +895,7 @@
 
         <!-- Apply button pinned at bottom -->
         <div class="sidebar-footer">
-            <button id="btn-aplicar" class="btn-aplicar">Aplicar filtros</button>
+            <button disabled id="btn-aplicar" class="btn-aplicar">Aplicar filtros</button>
         </div>
 
     </aside>
@@ -952,6 +963,6 @@
     </script>
 
     <!-- App JS -->
-    <script src="/static/js/app.js?v=21"></script>
+    <script src="/static/js/app.js?v=24"></script>
 </body>
 </html>

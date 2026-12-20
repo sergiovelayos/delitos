@@ -13,63 +13,9 @@ let capaActual;
 let datosDelitos = {};
 let umbralesToasa = null;
 
-// Diccionario para mapear nombres del GeoJSON a nombres de la API
-// Soporta tanto CCAA como provincias (para CCAA uniprovinciales)
-const nombresGeoJSON = {
-    // CCAA
-    'Andalucía': 'ANDALUCÍA',
-    'Aragón': 'ARAGÓN',
-    'Principado de Asturias': 'ASTURIAS',
-    'Asturias': 'ASTURIAS',
-    'Illes Balears': 'BALEARES',
-    'Canarias': 'CANARIAS',
-    'Cantabria': 'CANTABRIA',
-    'Castilla y León': 'CASTILLA Y LEÓN',
-    'Castilla-La Mancha': 'CASTILLA LA MANCHA',
-    'Cataluña/Catalunya': 'CATALUÑA',
-    'Comunitat Valenciana': 'VALENCIA',
-    'Extremadura': 'EXTREMADURA',
-    'Galicia': 'GALICIA',
-    'Comunidad de Madrid': 'MADRID',
-    'Madrid': 'MADRID',
-    'Región de Murcia': 'MURCIA',
-    'Murcia': 'MURCIA',
-    'Comunidad Foral de Navarra': 'NAVARRA',
-    'Navarra': 'NAVARRA',
-    'País Vasco/Euskadi': 'PAÍS VASCO',
-    'La Rioja': 'LA RIOJA',
-    'Ciudad Autónoma de Ceuta': 'CEUTA',
-    'Ciudad de Ceuta': 'CEUTA',
-    'Ceuta': 'CEUTA',
-    'Ciudad Autónoma de Melilla': 'MELILLA',
-    'Ciudad de Melilla': 'MELILLA',
-    'Melilla': 'MELILLA',
-    // Provincias con nombres diferentes
-    'A Coruña': 'A CORUÑA',
-    'Araba/Álava': 'ÁLAVA',
-    'Bizkaia': 'VIZCAYA',
-    'Gipuzkoa': 'GUIPUZCOA',
-    'Alacant/Alicante': 'ALICANTE',
-    'Castelló/Castellón': 'CASTELLÓN',
-    'València/Valencia': 'VALENCIA',
-    'Las Palmas': 'LAS PALMAS',
-    'Santa Cruz de Tenerife': 'SANTA CRUZ DE TENERIFE'
-};
-// Alias para compatibilidad
-const nombresCCAA = nombresGeoJSON;
-
-// Inicializar mapa
-map = L.map('map', {
-    zoomControl: false
-}).setView([40.4168, -3.7038], 6);
-
-// Capa base CartoDB Positron (limpia para dataviz)
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/">CARTO</a>',
-    subdomains: 'abcd',
-    maxZoom: 19,
-    detectRetina: true
-}).addTo(map);
+map = L.map('map', {zoomControl: false, minZoom: 3, maxZoom: 15, zoomSnap: 0.25});
+map.fitBounds([[27.6, -18.2], [43.85, 4.4]], {padding: [12, 12]});
+map.attributionControl.addAttribution('Obra derivada de BDLJE CC-BY 4.0 <a href="https://www.ign.es/">IGN</a>');
 
 // Cargar periodos desde la API
 async function cargarPeriodos() {
@@ -157,27 +103,7 @@ async function cargarDatos(nivel = 'ccaa', periodo = null, tipologia = null) {
         // Crear mapa de datos
         const datosMap = {};
         data.datos.forEach(item => {
-            let clave;
-            
-            if (nivel === 'ccaa') {
-                // Para CCAA: "CCAA 01 Andalucía" -> "ANDALUCÍA"
-                clave = item.geo.replace(/^CCAA \d+ /, '').toUpperCase();
-            } else if (nivel === 'provincia') {
-                // Para provincias: "Provincia 28 Madrid" -> "MADRID"
-                // También manejar CCAA uniprovinciales: "CCAA 04 Baleares" -> "BALEARES"
-                if (item.geo.startsWith('CCAA')) {
-                    clave = item.geo.replace(/^CCAA \d+ /, '').toUpperCase();
-                } else {
-                    clave = item.geo.replace(/^Provincia \d+ /, '').toUpperCase();
-                }
-            } else if (nivel === 'municipio') {
-                // Para municipios: "28079 Madrid" -> "MADRID"
-                clave = item.geo.replace(/^\d+ /, '').toUpperCase();
-            } else {
-                // Nacional u otros
-                clave = item.geo.toUpperCase();
-            }
-            
+            const clave = item.geo.split(' ').slice(0, nivel === 'municipio' ? 1 : 2).join(' ');
             datosMap[clave] = item;
         });
         
@@ -213,70 +139,32 @@ function calcularUmbrales(datos) {
 function getColor(tasa) {
     if (!umbralesToasa || tasa === 0) return '#d3d3d3';
     
-    return tasa >= umbralesToasa.q4 ? '#a50f15' :
-           tasa >= umbralesToasa.q3 ? '#de2d26' :
-           tasa >= umbralesToasa.q2 ? '#fb6a4a' :
-           tasa >= umbralesToasa.q1 ? '#fcae91' :
-                                      '#fee5d9';
+    return tasa >= umbralesToasa.q4 ? '#650037' :
+           tasa >= umbralesToasa.q3 ? '#c92344' :
+           tasa >= umbralesToasa.q2 ? '#f5692c' :
+           tasa >= umbralesToasa.q1 ? '#fdb044' :
+                                      '#ffed8a';
 }
 
-// Función auxiliar para normalizar texto (quitar acentos y mayúsculas)
-function normalizarTexto(texto) {
-    return texto
-        .toUpperCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '');
+// NATCODE contiene país, comunidad, provincia y código municipal INE.
+function buscarDatosGeografia(props) {
+    const id = props.NATCODE;
+    if (!id) return datosDelitos.NACIONAL;
+    const ccaa = datosDelitos['CCAA ' + id.slice(2, 4)];
+    if (props.NATLEVNAME === 'Municipio') return datosDelitos[id.slice(-5)];
+    return datosDelitos['Provincia ' + id.slice(4, 6)] || ccaa;
 }
 
-// Buscar datos para una geografía
-function buscarDatosGeografia(nombreGeoJSON) {
-    // 1. Buscar por diccionario de mapeo
-    const claveMapeada = nombresGeoJSON[nombreGeoJSON];
-    if (claveMapeada && datosDelitos[claveMapeada]) {
-        return datosDelitos[claveMapeada];
-    }
-
-    // 2. Buscar por nombre directo (mayúsculas)
-    const nombreUpper = nombreGeoJSON.toUpperCase();
-    if (datosDelitos[nombreUpper]) {
-        return datosDelitos[nombreUpper];
-    }
-
-    // 3. Buscar por coincidencia parcial
-    const nombreNorm = normalizarTexto(nombreGeoJSON);
-    for (const key of Object.keys(datosDelitos)) {
-        const keyNorm = normalizarTexto(key);
-        if (keyNorm.includes(nombreNorm) || nombreNorm.includes(keyNorm)) {
-            return datosDelitos[key];
-        }
-    }
-
-    // 4. Buscar por palabras clave (última opción)
-    const palabras = nombreNorm.split(/[\s\/]+/).filter(p => p.length > 3);
-    for (const key of Object.keys(datosDelitos)) {
-        const keyNorm = normalizarTexto(key);
-        for (const palabra of palabras) {
-            if (keyNorm.includes(palabra)) {
-                return datosDelitos[key];
-            }
-        }
-    }
-
-    return null;
-}
-
-// Estilo para las geometrías
 function style(feature) {
-    const nombreGeoJSON = feature.properties.NAMEUNIT;
-    const datos = buscarDatosGeografia(nombreGeoJSON);
+    const datos = buscarDatosGeografia(feature.properties);
     const tasa = datos ? datos.tasa_por_mil : 0;
     
     return {
-        fillColor: getColor(tasa),
+        fillColor: datos && datos.geo === 'NACIONAL' ? '#12617a' : getColor(tasa),
         weight: 1,
         opacity: 1,
-        color: 'white',
-        fillOpacity: 0.7
+        color: '#39495b',
+        fillOpacity: 1
     };
 }
 
@@ -293,7 +181,7 @@ function highlightFeature(e) {
 }
 
 function resetHighlight(e) {
-    capaActual.resetStyle(e.target);
+    e.target.setStyle(style(e.target.feature));
     updateInfoPanel();
 }
 
@@ -305,7 +193,7 @@ function updateInfoPanel(props) {
         const nombreGeoJSON = props.NAMEUNIT;
 
         // Usar la función centralizada de búsqueda
-        const datos = buscarDatosGeografia(nombreGeoJSON);
+        const datos = buscarDatosGeografia(props);
 
         // Mostrar panel
         if (infoPanel) {
@@ -313,7 +201,7 @@ function updateInfoPanel(props) {
         }
 
         if (datos) {
-            // Periodo como rango trimestral: "jul-sep 2025"
+            // Periodo como rango acumulado: "ene-sep 2025"
             const periodoSelect = document.getElementById('periodo');
             const periodoTexto = periodoSelect ? formatearPeriodo(periodoSelect.value) : '';
 
@@ -324,22 +212,22 @@ function updateInfoPanel(props) {
             // Calcular nivel de criminalidad
             let nivelCriminalidad = '';
             let colorNivel = '';
-            if (umbralesToasa && datos.tasa_por_mil) {
+            if (datos.geo !== 'NACIONAL' && umbralesToasa && datos.tasa_por_mil) {
                 if (datos.tasa_por_mil >= umbralesToasa.q4) {
                     nivelCriminalidad = 'Muy alto';
-                    colorNivel = '#a50f15';
+                    colorNivel = '#650037';
                 } else if (datos.tasa_por_mil >= umbralesToasa.q3) {
                     nivelCriminalidad = 'Alto';
-                    colorNivel = '#de2d26';
+                    colorNivel = '#c92344';
                 } else if (datos.tasa_por_mil >= umbralesToasa.q2) {
                     nivelCriminalidad = 'Medio-alto';
-                    colorNivel = '#fb6a4a';
+                    colorNivel = '#f5692c';
                 } else if (datos.tasa_por_mil >= umbralesToasa.q1) {
                     nivelCriminalidad = 'Medio';
-                    colorNivel = '#fcae91';
+                    colorNivel = '#fdb044';
                 } else {
                     nivelCriminalidad = 'Bajo';
-                    colorNivel = '#fee5d9';
+                    colorNivel = '#ffed8a';
                 }
             }
 
@@ -350,7 +238,7 @@ function updateInfoPanel(props) {
                 <p><strong>Total delitos:</strong> ${datos.total_delitos ? datos.total_delitos.toLocaleString('es-ES') : 'N/A'}</p>
                 <p><strong>Población:</strong> ${datos.poblacion ? datos.poblacion.toLocaleString('es-ES') : 'N/A'}</p>
                 <p><strong>Tasa por 1000 hab:</strong> ${datos.tasa_por_mil ? datos.tasa_por_mil.toFixed(2) : 'N/A'}</p>
-                ${nivelCriminalidad ? `<p style="margin-top:8px;"><strong>Nivel:</strong> <span style="color:${colorNivel};font-weight:bold;">${nivelCriminalidad}</span></p>` : ''}
+                ${nivelCriminalidad ? `<p style="margin-top:8px;"><strong>Nivel:</strong> <span style="color:#243448;border-left:10px solid ${colorNivel};padding-left:5px;font-weight:bold;">${nivelCriminalidad}</span></p>` : ''}
             `;
         } else {
             // Mensaje adaptado al nivel geográfico
@@ -382,9 +270,15 @@ function onEachFeature(feature, layer) {
 
 // Actualizar leyenda
 function actualizarLeyenda() {
-    if (!umbralesToasa) return;
-    
     const leyenda = document.querySelector('.legend');
+    if (datosDelitos.NACIONAL) {
+        leyenda.textContent = 'España · ' + datosDelitos.NACIONAL.tasa_por_mil.toFixed(2) + ' por 1.000 hab.';
+        return;
+    }
+    if (!umbralesToasa) {
+        leyenda.textContent = 'Sin tasas disponibles';
+        return;
+    }
     const esMobile = window.innerWidth <= 768;
     
     leyenda.innerHTML = `
@@ -394,28 +288,32 @@ function actualizarLeyenda() {
         </h4>
         <div class="legend-content ${esMobile ? 'collapsed' : ''}" id="legend-content">
             <div class="legend-item">
-                <div class="legend-color" style="background: #fee5d9;"></div>
+                <div class="legend-color" style="background: #ffed8a;"></div>
                 <span>< ${umbralesToasa.q1.toFixed(1)}</span>
             </div>
             <div class="legend-item">
-                <div class="legend-color" style="background: #fcae91;"></div>
+                <div class="legend-color" style="background: #fdb044;"></div>
                 <span>${umbralesToasa.q1.toFixed(1)} - ${umbralesToasa.q2.toFixed(1)}</span>
             </div>
             <div class="legend-item">
-                <div class="legend-color" style="background: #fb6a4a;"></div>
+                <div class="legend-color" style="background: #f5692c;"></div>
                 <span>${umbralesToasa.q2.toFixed(1)} - ${umbralesToasa.q3.toFixed(1)}</span>
             </div>
             <div class="legend-item">
-                <div class="legend-color" style="background: #de2d26;"></div>
+                <div class="legend-color" style="background: #c92344;"></div>
                 <span>${umbralesToasa.q3.toFixed(1)} - ${umbralesToasa.q4.toFixed(1)}</span>
             </div>
             <div class="legend-item">
-                <div class="legend-color" style="background: #a50f15;"></div>
-                <span>> ${umbralesToasa.q4.toFixed(1)}</span>
+                <div class="legend-color" style="background: #650037;"></div>
+                <span>≥ ${umbralesToasa.q4.toFixed(1)}</span>
             </div>
         </div>
     `;
     
+    if (document.getElementById('nivel-geo').value === 'municipio') {
+        leyenda.querySelector('.legend-content').insertAdjacentHTML('beforeend',
+            '<div style="font-size:11px;margin-top:8px">Al ampliar · zoom 6–11<br><b style="color:#906840">━</b> Vías principales<br><b style="color:#2286ba">━</b> Ríos principales</div>');
+    }
     // Añadir evento de toggle
     setTimeout(() => {
         const legendTitle = document.getElementById('legend-title');
@@ -426,14 +324,14 @@ function actualizarLeyenda() {
 }
 
 // ── Formato de periodo trimestral ─────────────────────────────
-// "2025-09-01" → "jul-sep 2025"
+// "2025-09-01" → "ene-sep 2025"
 function formatearPeriodo(valorPeriodo) {
     if (!valorPeriodo) return '';
     var fecha = new Date(valorPeriodo);
     if (isNaN(fecha.getTime())) return valorPeriodo;
     var mes = fecha.getUTCMonth() + 1; // UTC para evitar desfases de zona horaria
     var anyo = fecha.getUTCFullYear();
-    var rangos = { 3: 'ene-mar', 6: 'abr-jun', 9: 'jul-sep', 12: 'oct-dic' };
+    var rangos = { 3: 'ene-mar', 6: 'ene-jun', 9: 'ene-sep', 12: 'ene-dic' };
     return (rangos[mes] || fecha.toLocaleDateString('es-ES', { month: 'short' })) + ' ' + anyo;
 }
 
@@ -497,7 +395,7 @@ function actualizarEstadisticas(datos, tasaNacional, nivel) {
     }
 
     var entries = Object.entries(datos)
-        .map(function(kv) { return { nombre: toTitleCase(kv[0]), tasa: kv[1].tasa_por_mil }; })
+        .map(function(kv) { return { nombre: toTitleCase(kv[1].geo.replace(/^(?:(?:CCAA|Provincia) )?\d+ /, '')), tasa: kv[1].tasa_por_mil }; })
         .filter(function(e) { return e.tasa > 0; })
         .sort(function(a, b) { return b.tasa - a.tasa; });
 
@@ -544,38 +442,81 @@ function toggleLegend() {
         toggle.classList.toggle('collapsed');
     }
 }
+// Los trazados generalizados sirven de orientación a escala regional.
+function contextoMunicipal(grupo, municipios) {
+    const nombres = L.layerGroup().addTo(grupo);
+    const referencias = L.layerGroup();
+    const candidatos = municipios.getLayers().map(layer => {
+        const props = layer.feature.properties;
+        const datos = buscarDatosGeografia(props);
+        return {centro: layer.getCenter(), nombre: props.NAMEUNIT, habitantes: datos?.poblacion || 0};
+    }).sort((a, b) => b.habitantes - a.habitantes);
+    const pincel = document.createElement('canvas').getContext('2d');
+    pincel.font = 'bold 12px Arial';
+    function actualizar() {
+        nombres.clearLayers();
+        const zoom = map.getZoom();
+        if (zoom >= 6 && zoom <= 11) grupo.addLayer(referencias);
+        else grupo.removeLayer(referencias);
+        const cajas = [];
+        const vista = map.getBounds();
+        for (const {centro, nombre, habitantes} of candidatos) {
+            if (!vista.contains(centro) || (zoom < 7 && habitantes < 100000)) continue;
+            const p = map.latLngToContainerPoint(centro);
+            const ancho = pincel.measureText(nombre).width;
+            const margen = ancho / 2 + (zoom < 7 ? 14 : 5);
+            const caja = L.bounds([p.x - margen, p.y - 11], [p.x + margen, p.y + 11]);
+            if (cajas.some(c => c.intersects(caja))) continue;
+            cajas.push(caja);
+            const texto = document.createElement('span');
+            texto.textContent = nombre;
+            const icon = L.divIcon({className: 'nombre-municipal', html: texto, iconSize: [ancho, 16]});
+            L.marker(centro, {icon, interactive: false, keyboard: false}).addTo(nombres);
+        }
+    }
+    map.on('moveend', actualizar);
+    grupo.once('remove', () => map.off('moveend', actualizar));
+    actualizar();
+    fetch('/static/contexto-municipal.json').then(r => r.json()).then(datos => {
+        if (!map.hasLayer(grupo)) return;
+        for (const [clave, color] of [['carreteras', '#906840'], ['rios', '#2286ba']]) {
+            L.geoJSON(datos[clave], {interactive: false, style: {color, weight: 1.6, opacity: 0.85},
+                attribution: 'Natural Earth'}).addTo(referencias);
+        }
+    }).catch(error => console.warn('Sin referencias cartográficas', error));
+}
+
 // Cargar mapa
 async function cargarMapa(nivel = 'ccaa') {
     try {
-        let geoJsonFile;
-        
-        if (nivel === 'ccaa') {
-            geoJsonFile = 'comunidades.geojson';
-        } else if (nivel === 'provincia') {
-            geoJsonFile = 'provincias.geojson';
-        } else if (nivel === 'municipio') {
-            geoJsonFile = 'municipios.geojson';
-        } else if (nivel === 'nacional') {
-            console.log('Nivel nacional - sin mapa geográfico');
-            if (capaActual) {
-                map.removeLayer(capaActual);
-                capaActual = null;
+        const archivos = {ccaa: 'comunidades', provincia: 'provincias', nacional: 'nacional'};
+        let geojson;
+        if (nivel === 'municipio') {
+            const ids = Object.keys(datosDelitos).sort();
+            geojson = {type: 'FeatureCollection', features: []};
+            if (ids.length) {
+                const response = await fetch('/api/mapa/municipios.geojson?codigos=' + ids.join(','));
+                if (!response.ok) throw new Error(response.statusText);
+                geojson = await response.json();
+                if (geojson.sin_geometria.length) console.warn('Sin geometría', geojson.sin_geometria);
             }
-            return;
+        } else {
+            const response = await fetch(GEOJSON_PATH + '/' + archivos[nivel] + '.geojson?v=3');
+            if (!response.ok) throw new Error(response.statusText);
+            geojson = await response.json();
         }
-        
-        const response = await fetch(`${GEOJSON_PATH}/${geoJsonFile}?v=2`);
-        const geojson = await response.json();
 
-        // Debug: mostrar features cargados
-        console.log('GeoJSON features:', geojson.features.length);
-        const canarias = geojson.features.filter(f =>
-            f.properties.NAMEUNIT && f.properties.NAMEUNIT.toLowerCase().includes('canarias')
-        );
-        console.log('Canarias en GeoJSON:', canarias.length > 0 ? 'SÍ' : 'NO');
-
-        if (capaActual) {
-            map.removeLayer(capaActual);
+        updateInfoPanel();
+        if (capaActual) map.removeLayer(capaActual);
+        if (nivel === 'municipio') {
+            const response = await fetch(GEOJSON_PATH + '/provincias.geojson?v=3');
+            const fondo = L.geoJSON(await response.json(), {
+                interactive: false, style: {color: '#a0acaf', weight: 1, fillColor: '#eef1ec', fillOpacity: 1}
+            });
+            capaActual = L.featureGroup([fondo]).addTo(map);
+            const municipios = L.geoJSON(geojson, {style, onEachFeature}).addTo(capaActual);
+            contextoMunicipal(capaActual, municipios);
+            return;
         }
 
         capaActual = L.geoJSON(geojson, {
@@ -583,7 +524,7 @@ async function cargarMapa(nivel = 'ccaa') {
             onEachFeature: onEachFeature
         }).addTo(map);
 
-        console.log('Mapa cargado correctamente:', geoJsonFile);
+
     } catch (error) {
         console.error('Error cargando GeoJSON:', error);
     }
@@ -666,6 +607,7 @@ async function init() {
     // Event listener para botón aplicar
     const btnAplicar = document.getElementById('btn-aplicar');
     if (btnAplicar) {
+        btnAplicar.disabled = false;
         btnAplicar.addEventListener('click', aplicarFiltros);
         console.log('Listener de aplicar filtros añadido');
     } else {

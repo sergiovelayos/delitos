@@ -1,10 +1,34 @@
 """
 Router para endpoints de datos de mapas
 """
-from fastapi import APIRouter, HTTPException
+import json
+from functools import lru_cache
+from pathlib import Path
+
+from fastapi import APIRouter, HTTPException, Query
+from fastapi.responses import JSONResponse
 from app.database import get_db_connection
 
 router = APIRouter(prefix="/api/mapa", tags=["mapa"])
+
+
+@lru_cache(maxsize=1)
+def indice_municipios():
+    ruta = Path(__file__).resolve().parents[3] / "data/mapas/municipios.geojson"
+    with ruta.open(encoding="utf-8") as archivo:
+        features = json.load(archivo)["features"]
+    return {f["properties"]["NATCODE"][-5:]: f for f in features}
+
+
+@router.get("/municipios.geojson")
+def formas_municipales(codigos: str = Query(max_length=6000, pattern=r"^[0-9]{5}(,[0-9]{5})*$")):
+    indice = indice_municipios()
+    ids = set(codigos.split(","))
+    return JSONResponse({
+        "type": "FeatureCollection",
+        "features": [indice[i] for i in sorted(ids) if i in indice],
+        "sin_geometria": sorted(ids.difference(indice)),
+    }, headers={"Cache-Control": "public, max-age=86400"})
 
 
 @router.get("/delitos/{nivel}")

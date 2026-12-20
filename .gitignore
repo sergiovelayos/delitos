@@ -8,6 +8,7 @@
 
 # Credenciales de Cloudflare
 *.json
+!frontend/static/contexto-municipal.json
 credentials.json
 
 # Python
@@ -89,3 +90,6 @@ temp/
 
 # Archivos específicos del proyecto
 cloudflare.deb
+
+# Descargas íntegras del INE, fuera del directorio HTTP
+/descargas_ine/

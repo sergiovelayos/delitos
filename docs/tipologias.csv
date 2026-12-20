@@ -1,0 +1,44 @@
+﻿Primera edición;Última edición;Etiqueta original;Nombre en modelo paralelo;Clase actual;Decisión propuesta;Serie propuesta;Motivo
+20161;20164;1.-DELITOS Y FALTAS (EU);DELITOS Y FALTAS (EU);historica;Separar;DELITOS Y FALTAS (EU);Marco EU de 2016, sin homologación automática
+20161;20164;2.-HOMICIDIOS DOLOSOS Y ASESINATOS CONSUMADOS (EU);HOMICIDIOS DOLOSOS Y ASESINATOS CONSUMADOS (EU);historica;Separar;HOMICIDIOS DOLOSOS Y ASESINATOS CONSUMADOS (EU);Marco EU de 2016, sin homologación automática
+20161;20164;3.-ROBO CON VIOLENCIA E INTIMIDACIÓN (EU);ROBO CON VIOLENCIA E INTIMIDACIÓN (EU);historica;Separar;ROBO CON VIOLENCIA E INTIMIDACIÓN (EU);Marco EU de 2016, sin homologación automática
+20161;20164;4.-ROBOS CON FUERZA EN DOMICILIOS (EU);ROBOS CON FUERZA EN DOMICILIOS (EU);historica;Separar;ROBOS CON FUERZA EN DOMICILIOS (EU);Marco EU de 2016, sin homologación automática
+20161;20164;5.-SUSTRACCIÓN VEHÍCULOS A MOTOR (EU);SUSTRACCIÓN VEHÍCULOS A MOTOR (EU);historica;Separar;SUSTRACCIÓN VEHÍCULOS A MOTOR (EU);Marco EU de 2016, sin homologación automática
+20161;20164;6.-TRÁFICO DE DROGAS (EU);TRÁFICO DE DROGAS (EU);historica;Separar;TRÁFICO DE DROGAS (EU);Marco EU de 2016, sin homologación automática
+20161;20164;7.-DAÑOS;Daños;detalle;Conservar;Daños;Una sola etiqueta
+20161;20164;8.-HURTOS;Hurtos;detalle;Unir formato;Hurtos;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;10.-Tráfico de drogas;Tráfico de drogas;detalle;Unir formato;Tráfico de drogas;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;1.-Homicidios dolosos y asesinatos consumados;Homicidios dolosos y asesinatos consumados;detalle;Unir formato;Homicidios dolosos y asesinatos consumados;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;2.-Homicidios dolosos y asesinatos en grado tentativa;Homicidios dolosos y asesinatos en grado tentativa;detalle;Unir formato;Homicidios dolosos y asesinatos en grado tentativa;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;3.-Delitos graves y menos graves de lesiones y riña tumultuaria;Delitos graves y menos graves de lesiones y riña tumultuaria;detalle;Unir formato;Delitos graves y menos graves de lesiones y riña tumultuaria;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;4.-Secuestro;Secuestro;detalle;Unir formato;Secuestro;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;5.1.-Agresión sexual con penetración;Agresión sexual con penetración;subcategoria;Separar;Agresión sexual con penetración · clasificación anterior;Comprobar perímetro y reclasificación antes de restar
+20224;20224;5.1.-Agresión sexual con penetración;Agresión sexual con penetración;subcategoria;Separar;Agresión sexual con penetración · transición 2022 T4;Comprobar perímetro y reclasificación antes de restar
+20231;20263;5.1.-Agresión sexual con penetración;Agresión sexual con penetración;subcategoria;Separar;Agresión sexual con penetración · serie revisada desde la edición 2023 T1;Comprobar perímetro y reclasificación antes de restar
+20171;20223;5.2.-Resto de delitos contra la libertad e indemnidad sexual;Resto de delitos contra la libertad sexual;subcategoria;Separar;Resto de delitos contra la libertad e indemnidad sexual · clasificación anterior;Comprobar perímetro y reclasificación antes de restar
+20171;20223;5.-Delitos contra la libertad e indemnidad sexual;Delitos contra la libertad e indemnidad sexual;subtotal;Separar;Delitos contra la libertad e indemnidad sexual · anterior al desglose ciber;Comprobar perímetro y reclasificación antes de restar
+20171;20223;6.-Robos con violencia e intimidación;Robos con violencia e intimidación;detalle;Unir formato;Robos con violencia e intimidación;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20263;7.1.-Robos con fuerza en domicilios;Robos con fuerza en domicilios;subcategoria;Conservar;Robos con fuerza en domicilios;Subconjunto 7.1 del indicador 7, no sumar ambos
+20171;20223;7.- Robos con fuerza en domicilios, establecimientos y otras instalaciones;Robos con fuerza en domicilios, establecimientos y otras instalaciones;detalle;Unir formato;Robos con fuerza en domicilios, establecimientos y otras instalaciones;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;8.-Hurtos;Hurtos;detalle;Unir formato;Hurtos;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;9.-Sustracciones de vehículos;Sustracciones de vehículos;detalle;Unir formato;Sustracciones de vehículos;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20171;20223;TOTAL INFRACCIONES PENALES;Total Criminalidad;total;Unir formato;Total infracciones penales;Total general antes y después del desglose, excluir EU
+20184;20223;Resto de infracciones penales;Resto de infracciones penales;detalle;Separar;Resto de infracciones penales · anterior al desglose ciber;Comprobar perímetro y reclasificación antes de restar
+20224;20263;10. Tráfico de drogas;Tráfico de drogas;detalle;Unir formato;Tráfico de drogas;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;11. Resto de criminalidad convencional;Resto de infracciones penales;detalle;Separar;Resto de criminalidad convencional;Comprobar perímetro y reclasificación antes de restar
+20224;20263;12.-Estafas informáticas;Estafas informáticas;detalle;Conservar;Estafas informáticas;Una sola etiqueta
+20224;20263;13.-Otros ciberdelitos;Otros ciberdelitos;detalle;Conservar;Otros ciberdelitos;Una sola etiqueta
+20224;20263;1. Homicidios dolosos y asesinatos consumados;Homicidios dolosos y asesinatos consumados;detalle;Unir formato;Homicidios dolosos y asesinatos consumados;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;2. Homicidios dolosos y asesinatos en grado tentativa;Homicidios dolosos y asesinatos en grado tentativa;detalle;Unir formato;Homicidios dolosos y asesinatos en grado tentativa;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;3. Delitos graves y menos graves de lesiones y riña tumultuaria;Delitos graves y menos graves de lesiones y riña tumultuaria;detalle;Unir formato;Delitos graves y menos graves de lesiones y riña tumultuaria;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;4. Secuestro;Secuestro;detalle;Unir formato;Secuestro;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20224;5.2.-Resto de delitos contra la libertad sexual;Resto de delitos contra la libertad sexual;subcategoria;Separar;Resto de delitos contra la libertad sexual · transición 2022 T4;Comprobar perímetro y reclasificación antes de restar
+20231;20263;5.2.-Resto de delitos contra la libertad sexual;Resto de delitos contra la libertad sexual;subcategoria;Separar;Resto de delitos contra la libertad sexual · serie revisada desde la edición 2023 T1;Comprobar perímetro y reclasificación antes de restar
+20224;20263;5. Delitos contra la libertad sexual;Delitos contra la libertad e indemnidad sexual;subtotal;Separar;Delitos contra la libertad sexual · convencional;Comprobar perímetro y reclasificación antes de restar
+20224;20263;6. Robos con violencia e intimidación;Robos con violencia e intimidación;detalle;Unir formato;Robos con violencia e intimidación;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;7. Robos con fuerza en domicilios, establecimientos y otras instalaciones;Robos con fuerza en domicilios, establecimientos y otras instalaciones;detalle;Unir formato;Robos con fuerza en domicilios, establecimientos y otras instalaciones;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;8. Hurtos;Hurtos;detalle;Unir formato;Hurtos;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;9. Sustracciones de vehículos;Sustracciones de vehículos;detalle;Unir formato;Sustracciones de vehículos;Solo puntuación, espacios o mayúsculas. Vigilar cobertura
+20224;20263;I. CRIMINALIDAD CONVENCIONAL;Subtotal Criminalidad Convencional;subtotal;Conservar;Subtotal Criminalidad Convencional;Una sola etiqueta
+20224;20263;II. CIBERCRIMINALIDAD (infracciones penales cometidas en/por medio ciber);Subtotal Cibercriminalidad;subtotal;Conservar;Subtotal Cibercriminalidad;Una sola etiqueta
+20224;20263;III. TOTAL INFRACCIONES PENALES;Total Criminalidad;total;Unir formato;Total infracciones penales;Total general antes y después del desglose, excluir EU

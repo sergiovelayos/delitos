@@ -4,26 +4,129 @@ Aplicación web para la visualización interactiva de datos de criminalidad en E
 
 **🌐 Demo en producción:** https://delitos.hookponent.cc
 
----
+[Probar Evolución](docs/comparaciones.md#evolución-en-local) · [Actualizar los balances y el censo](#actualización-trimestral) · [Mapas locales](#mapas-locales)
 
-## 📋 Características
+El mapa representa delitos **acumulados desde enero** hasta el cierre seleccionado. **Evolución** permite cruzar hasta cinco ubicaciones con hasta cinco tipologías por **trimestres individuales**. Las dos vistas calculan tasas por 1.000 habitantes. Los periodos y las tipologías se leen de la API.
 
-### ✅ Versión 2.1 - Actual
+## Actualización trimestral
 
-- **Visualización multi-nivel:** Nacional, Comunidades Autónomas, Provincias y Municipios
-- **Filtros dinámicos:** Periodo (2015-2025) y Tipo de delito cargados desde API
-- **Mapa interactivo:** Colores dinámicos basados en percentiles calculados por nivel
-- **Leyenda adaptativa:** Umbrales actualizados automáticamente según filtros
-- **Leyenda colapsable:** Expandible/contraíble en todas las plataformas
-- **Panel de información:** Datos detallados al hacer hover/click en regiones
-- **Página de comparativa:** Gráficos de evolución temporal con Chart.js
-- **Comparación entre regiones:** Selecciona hasta 2 ubicaciones para comparar
-- **Tooltips interactivos:** Toca un punto del gráfico para ver detalles (móvil-friendly)
-- **Navegación entre vistas:** Botones para alternar entre Mapa y Comparativa
-- **Responsive:** Panel lateral en desktop, colapsable superior en móvil
-- **Datos actualizados:** Hasta diciembre 2025
+### Elegir el destino
 
----
+El mapa admite una tipología por consulta. En Evolución, pulsa **Añadir tipología** y después **Comparar**. El color y el símbolo identifican la tipología y el trazo identifica la ubicación.
+
+**Modelo activo de los 43 CSV.** Ejecuta `uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8001` para consultar [el mapa](http://127.0.0.1:8001/) y [Evolución](http://127.0.0.1:8001/comparativa.html) con las 32 series de `analisis.delitos_csv`. El arranque alternativo con `app.legacy:app` mantiene las consultas anteriores. Consulta los [cortes metodológicos](docs/auditoria_tipologias.md) antes de cruzar periodos.
+
+**Actualización del modelo activo.** Sigue la [guía de las tres capas y del MCP del INE](docs/capas.md) para descargar el censo, incorporar balances, consultar revisiones y verificar el histórico. El comando de entrada es `python scripts/migrar_capas.py` y simula por defecto. Los CSV de 2026 ya incluyen T2 y T3. Para el siguiente cierre sigue el [procedimiento para nuevas ediciones](docs/capas.md#incorporar-el-siguiente-trimestre).
+
+**Solo para el sistema anterior.** Los pasos siguientes describen el sistema anterior, que sigue consultando `public.delitos_aux`. La nueva carga es independiente. Ejecutar `actualizar_censo.py --aplicar` modifica el sistema anterior y no forma parte de la migración.
+
+**Nombres de municipios en el modelo paralelo.** El código INE identifica el municipio. Si Interior solo aporta un nombre, se consultan los alias verificados de PostgreSQL por fuente y fecha. Consulta [cómo revisar equivalencias y conflictos en DBeaver](docs/capas.md#identidad-territorial-y-alias) antes de incorporar una etiqueta desconocida.
+
+### 1. Identificar los cierres pendientes
+
+Consulta [los periodos de producción](https://delitos.hookponent.cc/api/mapa/periodos) y trabaja primero sobre una copia de PostgreSQL. Conserva una copia de seguridad antes de modificar la base. Los CSV bajo `data/` son accesibles por HTTP. Guarda las copias de la base fuera de esa carpeta.
+
+En la revisión, el último cierre era **2026-03-01**. Si sigue siendo así, procesa estos dos balances en orden. La fecha almacenada es el primer día del mes de cierre.
+
+| Balance de Interior | Fichero en `data/import_balances_trimestrales/` | Cierres que revisar si incluye ambos años |
+|---|---|---|
+| Enero–junio | `balance_criminalidad_2026_T2.csv` | 2025-06-01 y 2026-06-01 |
+| Enero–septiembre | `balance_criminalidad_2026_T3.csv` | 2025-09-01 y 2026-09-01 |
+
+### 2. Preparar el censo por año
+
+Descarga **dos conjuntos de datos** del [Censo anual de población del INE](https://www.ine.es/dyngs/INEbase/es/operacion.htm?c=Estadistica_C&cid=1254736176992&idp=1254735572981&menu=ultiDatos). En ambas tablas selecciona el mismo año, sexo **Total**, todos los territorios y el total nacional. Exporta CSV UTF-8 separado por punto y coma, con códigos INE y una fila por combinación. Conserva los ceros iniciales.
+
+| Tabla del INE | Archivo en `data/poblacion/` para 2026 | Uso |
+|---|---|---|
+| [68065 · Municipios](https://www.ine.es/jaxiT3/Tabla.htm?t=68065) | `pob_municipios_2026.csv` | Cargar la población municipal y sumar todos los municipios por nivel |
+| [67988 · Provincias y comunidades autónomas](https://www.ine.es/jaxiT3/Datos.htm?t=67988) | `pob_prov_ccaa_2026.csv` | Contrastar cada suma con el total oficial del territorio antes de guardar |
+
+No sumes las dos fuentes entre sí. En 2026 los 8.132 municipios suman 49.618.622 habitantes. Las 52 cifras provinciales, las 19 autonómicas y el total nacional coinciden con la segunda descarga.
+
+**Cada cierre utiliza el censo de su propio año**, incluso si aparece en el balance comparativo del año siguiente. Para 2025, el histórico municipal de 2021–2025 suma 49.128.297 personas. Marzo de 2026 mostraba esa misma cifra en la revisión. Incluye T1 en la corrección.
+
+Ejecuta desde la raíz con el entorno activado y la base de pruebas configurada. El ejemplo de 2025 usa solo el histórico municipal disponible. Para contrastar también ese año, descarga la tabla 67988 de 2025 y añade `--territorios data/poblacion/pob_prov_ccaa_2025.csv`.
+
+```bash
+python scripts/actualizar_censo.py 2025 data/poblacion/pob21_25_municipios_spain.csv
+python scripts/actualizar_censo.py 2026 data/poblacion/pob_municipios_2026.csv --territorios data/poblacion/pob_prov_ccaa_2026.csv
+```
+
+Por defecto solo se comprueba. El script valida el año, el total nacional, los códigos municipales y la cobertura de 52 provincias y 19 comunidades o ciudades autónomas. Si falla, revisa la descarga y los diccionarios antes de continuar. Si falta un año, deja pendientes sus tasas. La API puede mostrar 0 cuando falta población.
+
+| Nivel | Identificador en `delitos_aux.geo` | Población del mismo año |
+|---|---|---|
+| Municipio | `28079 Madrid` | Total del código INE de cinco dígitos |
+| Provincia | `Provincia 08 Barcelona` | Suma por `municipios.provincia_id` |
+| Comunidad o ciudad autónoma | `CCAA 13 Madrid` | Suma por `municipios.comunidad_id` |
+| España | `NACIONAL` | Suma municipal contrastada con el INE |
+
+Se suman **todos** los municipios del censo, incluidos los que no figuran en Interior. La vista provincial reutiliza las CCAA uniprovinciales y Ceuta y Melilla. Una localidad o núcleo dentro de un municipio carece de identificador propio en este modelo. Para desglosarlo harían falta población, delitos y geometrías de esa misma unidad.
+
+### 3. Preparar e integrar los balances
+
+Descarga cada [balance del Ministerio del Interior](https://estadisticasdecriminalidad.ses.mir.es/publico/portalestadistico/balances) con todas las geografías y tipologías. Usa como muestra `balance_criminalidad_2026_T1.csv` (UTF-8 con BOM, delimitador `;`).
+
+```text
+Geografía;Tipología penal;Periodos:;Total
+NACIONAL;III. TOTAL INFRACCIONES PENALES;enero-marzo 2026;595.240
+```
+
+**Paso externo pendiente de incorporar al repositorio.** El importador nuevo escribe en las tres capas. Para el sistema anterior sigue faltando el proceso que crea y alimenta `delitos_aux`. Copiar el CSV al directorio no actualiza la aplicación. Para la carga, usa el proceso de transformación de la base existente y comprueba estos puntos antes de confirmar la transacción.
+
+1. Carga en una tabla temporal. Conserva los dos años, excluye `Variación %`, convierte los miles a enteros y revisa los valores ausentes sin convertirlos automáticamente en cero.
+2. Asigna los identificadores geográficos existentes y las tipologías canónicas. Revisa nombres ambiguos en su provincia. Mapea `III. TOTAL INFRACCIONES PENALES` a `Total Criminalidad`. Sumar todas las categorías duplicaría subtotales.
+3. Comprueba cobertura y unicidad por `(geo, tipo, periodo)`. El último balance prevalece para las claves que contiene. Revisa las ausencias antes de eliminar registros de periodos anteriores.
+4. Guarda el dato oficial en `valor_acumulado`. Para cada año, territorio y tipo, T1 tiene `valor = valor_acumulado`. En T2–T4 resta el acumulado del trimestre inmediatamente anterior. Si falta la base de la resta o el resultado es negativo, revisa la serie.
+5. Recalcula también el trimestre siguiente a cada corrección. Si cambia junio de 2025, cambia la diferencia de septiembre. Si cambia septiembre, revisa diciembre de 2025. Nunca restes diciembre al marzo siguiente.
+
+### 4. Aplicar población y verificar antes de publicar
+
+Tras integrar los balances, repite la simulación del paso 2. Para guardar, ejecuta en la base de destino verificada:
+
+```bash
+python scripts/actualizar_censo.py 2025 data/poblacion/pob21_25_municipios_spain.csv --aplicar
+python scripts/actualizar_censo.py 2026 data/poblacion/pob_municipios_2026.csv --territorios data/poblacion/pob_prov_ccaa_2026.csv --aplicar
+```
+
+Cada ejecución actualiza o inserta el sexo Total en `poblacion` y corrige `delitos_aux.pob` en todos los cierres y tipologías del año en una transacción. No modifica Hombres ni Mujeres. Repite sin `--aplicar` y comprueba que quedan cero geografías con cambios.
+
+La API calcula las tasas al consultar. El script no actualiza la columna histórica `delitos_aux.tasa`, que también usa `v_delitos_app`. Evita consumir esa columna para comparaciones y verifica las vistas dependientes antes de publicar.
+
+Estas dos consultas deben devolver cero filas:
+
+```sql
+SELECT periodo, geo, tipo, count(*)
+FROM delitos_aux
+WHERE periodo >= DATE '2025-01-01' AND periodo < DATE '2027-01-01'
+GROUP BY periodo, geo, tipo
+HAVING count(*) > 1 OR count(pob) < count(*) OR min(pob) <= 0;
+
+WITH serie AS (
+  SELECT geo, tipo, periodo, valor, valor_acumulado,
+         lag(periodo) OVER w AS anterior,
+         lag(valor_acumulado) OVER w AS acumulado_previo
+  FROM delitos_aux
+  WHERE periodo >= DATE '2025-01-01' AND periodo < DATE '2027-01-01'
+  WINDOW w AS (PARTITION BY geo, tipo, extract(year FROM periodo) ORDER BY periodo)
+)
+SELECT * FROM serie
+WHERE valor IS NULL OR valor_acumulado IS NULL OR valor < 0
+   OR CASE WHEN extract(month FROM periodo) = 3 THEN valor <> valor_acumulado
+           ELSE anterior IS DISTINCT FROM periodo - interval '3 months'
+             OR valor IS DISTINCT FROM valor_acumulado - acumulado_previo END;
+```
+
+Contrasta las infracciones nacionales con los tres CSV de 2026. Estas son las cifras de control para `Total Criminalidad` tras aplicar las revisiones de ambos años.
+
+| Cierre | Acumulado 2025 | Trimestre 2025 | Acumulado 2026 | Trimestre 2026 |
+|---|---:|---:|---:|---:|
+| Marzo | 589.113 | 589.113 | 595.240 | 595.240 |
+| Junio | 1.211.083 | 621.970 | 1.217.476 | 622.236 |
+| Septiembre | 1.869.225 | 658.142 | 1.880.909 | 663.433 |
+
+Revisa en la API los cuatro niveles y compara el mapa con Evolución. La tasa es el numerador correspondiente dividido por la población anual y multiplicado por 1.000. Una vez validada la copia, repite la carga en producción con respaldo y comprueba los nuevos cierres en `/api/mapa/periodos`.
 
 ## 🏗️ Arquitectura
 
@@ -31,6 +134,8 @@ Aplicación web para la visualización interactiva de datos de criminalidad en E
 
 ```
 backend/
+├── local.py             # Alias de arranque de desarrollo
+├── series_local.js      # Selector de series y comparación múltiple
 ├── app/
 │   ├── main.py          # Aplicación FastAPI principal
 │   ├── database.py      # Conexión PostgreSQL
@@ -52,18 +157,27 @@ frontend/
 ├── index.html           # Página del mapa interactivo
 ├── comparativa.html     # Página de comparación con gráficos
 └── static/
+    ├── contexto-municipal.json  # Ríos y carreteras de Natural Earth
     └── js/
         ├── app.js           # Lógica del mapa
         └── comparativa.js   # Lógica de gráficos
 
 data/
 └── mapas/               # GeoJSON files (generados desde CNIG)
+    ├── nacional.geojson
     ├── comunidades.geojson
     ├── provincias.geojson
     └── municipios.geojson
 
 scripts/
-└── procesar_mapas.py    # Script para generar GeoJSON desde shapefiles CNIG
+├── capas/                 # SQL y normalización de originales
+├── migrar_capas.py
+├── ine_mcp.py
+├── contexto_municipal.py
+├── actualizar_censo.py
+├── importar_datos_ine.py
+├── generar_nacional.py
+└── procesar_mapas.py
 ```
 
 ---
@@ -83,44 +197,33 @@ git clone https://github.com/sergiovelayos/delitos.git
 cd delitos
 ```
 
-### 2. Configurar backend
+### 2. Configurar y ejecutar desde la raíz
 
 ```bash
-cd backend
-python -m venv .venv
-source .venv/bin/activate  # En Windows: .venv\Scripts\activate
-pip install -r requirements.txt
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/requirements.txt
+# Si todavía no hay .env, copiar la plantilla y editar las variables PG_*
+cp -n .env.example .env
 ```
 
-### 3. Variables de entorno
-
-Crear `.env` en la raíz:
+**Ejecutar en local.** Con las [tres capas inicializadas](docs/capas.md#ejecutar-la-migración), ejecuta desde la raíz el siguiente comando.
 
 ```bash
-PG_USER=tu_usuario
-PG_PASSWORD=tu_contraseña
-PG_HOST=localhost
-PG_PORT=5432
-PG_DATABASE=criminalidad
+uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8001
 ```
 
-### 4. Ejecutar localmente
+**Aplicación anterior.** Para arrancarla en el mismo puerto, detén antes la vista previa. Usa una base PostgreSQL con `delitos_aux` ya creada. Comprueba también `backend/.env` si existe. Para inicializar las tablas del INE en una base nueva, `python scripts/importar_datos_ine.py` ejecuta `backend/app/schemas/schema_ine.sql`, importa los diccionarios y carga el CSV fijo de 2021–2025. Revisa la salida por si hubiera errores. Para la actualización anual usa el paso 2 de la guía trimestral.
 
 ```bash
-# Backend
-cd backend
-uvicorn app.main:app --reload --host 0.0.0.0 --port 8001
-
-# Frontend (servir archivos estáticos)
-cd frontend
-python -m http.server 8000
+uvicorn app.legacy:app --app-dir backend --reload --port 8001
 ```
 
-Acceder a: http://localhost:8000
-
----
+Abre [el mapa](http://localhost:8001/) o [Evolución](http://localhost:8001/comparativa.html). FastAPI sirve también `/static` y `/data` en el mismo origen.
 
 ## 🔧 Despliegue en Producción
+
+El servicio `app.main:app` lee las capas versionadas. Antes de reiniciar, comprueba que la base de destino contiene `analisis.delitos_csv` y prueba el arranque en otro puerto. Una carga confirmada en la misma base de producción afecta a la web sin reiniciar el servicio. Usa una base separada para ensayar importaciones.
 
 ### Servicio systemd
 
@@ -166,363 +269,37 @@ ingress:
 
 ---
 
-## 🛠️ Resolución de Problemas Técnicos
+## Mapas locales
 
-### Problema 1: Dropdowns no se llenaban en móvil
+El mapa usa límites del IGN y un fondo azul sin teselas de CARTO. Leaflet y Chart.js siguen cargándose por CDN. Los balances nuevos no requieren descargar mapas.
 
-**Causa:** `DOMContentLoaded` se ejecutaba antes de que los elementos `<select>` existieran en el DOM.
+| Vista | Qué se muestra |
+|---|---|
+| Nacional | Contorno de España en un solo color y tasa nacional en la leyenda. |
+| Comunidades y provincias | Límites del nivel elegido y cinco colores del amarillo al granate, sin detalle interior. |
+| Municipios | Municipios con datos sobre fondo provincial. Los nombres se muestran sin pasar el ratón. Al ampliar aparecen más etiquetas, con prioridad para los municipios más poblados cuando se solapan. |
 
-**Solución:**
-- Consolidar todos los event listeners en un único `DOMContentLoaded`
-- Añadir verificaciones `if (element)` antes de manipular elementos
-- Usar `<details>` HTML5 nativo en lugar de JavaScript para el menú colapsable
+La leyenda recalcula los cortes con los quintiles de las tasas positivas de cada selección. El mismo color puede representar tasas distintas al cambiar filtros. Para comparar periodos, usa las cifras. El gris puede indicar una tasa cero o falta de datos. Consulta el panel del territorio para distinguirlos.
 
-```javascript
-document.addEventListener('DOMContentLoaded', function() {
-    init();  // Inicializa toda la app cuando el DOM está listo
-});
+En municipios, entre los niveles de zoom 6 y 11 se muestran las carreteras principales en marrón y los ríos en azul. Son trazados simplificados de referencia regional. Los nombres se colocan sobre las geometrías municipales y pueden quedar desplazados respecto al núcleo urbano.
+
+- `data/mapas/nacional.geojson` contiene el contorno disuelto de España.
+- `comunidades.geojson` y `provincias.geojson` incluyen un recinto adicional sin adscripción autonómica.
+- `GET /api/mapa/municipios.geojson?codigos=08019,28079` sirve solo los códigos seleccionados sobre un fondo provincial. El servidor indexa `municipios.geojson` en memoria por los últimos cinco dígitos de NATCODE. Revisa `sin_geometria` si aparecen códigos nuevos. Reinicia FastAPI después de sustituir geometrías.
+- Despliega conjuntamente backend, frontend y mapas. Actualiza la versión de `app.js` en `index.html` al cambiar el JavaScript y purga la caché HTML si sigue apareciendo CARTO.
+
+### Regenerar las referencias municipales
+
+La aplicación sirve `frontend/static/contexto-municipal.json` (unos 110 KB) únicamente al consultar municipios. Para regenerarlo si cambia el contorno nacional o la fuente, descarga [carreteras](https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_roads.zip) y [ríos](https://naturalearth.s3.amazonaws.com/10m_physical/ne_10m_rivers_lake_centerlines.zip) de Natural Earth a escala 1:10 millones. La copia inicial usa la versión 5.0.0 de ambos conjuntos. Extrae los dos ZIP en el mismo directorio y conserva los archivos auxiliares.
+
+Desde la raíz, con `data/mapas/nacional.geojson` ya generado, sustituye la ruta de ejemplo por el directorio de extracción.
+
+```bash
+python -m pip install 'shapely>=2' 'pyshp>=3,<4'
+python scripts/contexto_municipal.py /ruta/a/natural-earth
 ```
 
-### Problema 2: Filtros no actualizaban el mapa
-
-**Causa:** La función `cargarDatos()` aceptaba parámetros pero usaba constantes fijas.
-
-**Solución antes:**
-```javascript
-async function cargarDatos(nivel, periodo, tipologia) {
-    let url = `${API_URL}/api/mapa/delitos/agregado/${NIVEL}?periodo=${PERIODO}`;
-    // ❌ Usaba NIVEL, PERIODO, TIPOLOGIA (constantes)
-}
-```
-
-**Solución después:**
-```javascript
-async function cargarDatos(nivel, periodo, tipologia) {
-    let url = `${API_URL}/api/mapa/delitos/agregado/${nivel}?periodo=${periodo}`;
-    // ✅ Usa los parámetros recibidos
-    if (tipologia) {
-        url += `&tipologia=${encodeURIComponent(tipologia)}`;
-    }
-}
-```
-
-### Problema 3: Panel de información no coincidía con datos filtrados
-
-**Causa:** La función `updateInfoPanel()` solo buscaba en el diccionario `nombresCCAA`, que no funcionaba para provincias/municipios.
-
-**Solución:**
-```javascript
-function updateInfoPanel(props) {
-    const nombreGeoJSON = props.NAMEUNIT;
-    
-    // Primero intentar diccionario CCAA
-    let clave = nombresCCAA[nombreGeoJSON];
-    let datos = datosDelitos[clave];
-    
-    // Si no encuentra, buscar por nombre directo
-    if (!datos) {
-        const nombreBusqueda = nombreGeoJSON.toUpperCase();
-        datos = datosDelitos[nombreBusqueda];
-        
-        // Si aún no encuentra, buscar por coincidencia parcial
-        if (!datos) {
-            Object.keys(datosDelitos).forEach(key => {
-                if (key.includes(nombreBusqueda)) {
-                    datos = datosDelitos[key];
-                }
-            });
-        }
-    }
-    // ... mostrar datos
-}
-```
-
-### Problema 4: Incompatibilidad con Safari/Brave móvil
-
-**Causa:** Eventos `click` no se disparaban correctamente en iOS.
-
-**Solución:** Usar elementos HTML5 nativos (`<details>` y `<summary>`) en lugar de JavaScript:
-
-```html
-<details class="filtros-details" open>
-    <summary class="filtros-summary">
-        <h2>Filtros</h2>
-        <span class="toggle-arrow">▼</span>
-    </summary>
-    <div class="filtros-content">
-        <!-- Contenido -->
-    </div>
-</details>
-```
-
-**CSS para desktop vs móvil:**
-```css
-/* Desktop: Siempre abierto */
-@media (min-width: 769px) {
-    .filtros-summary {
-        display: none;
-    }
-}
-
-/* Móvil: Colapsable nativo */
-@media (max-width: 768px) {
-    .filtros-summary {
-        display: flex;
-    }
-}
-```
-
-### Problema 5: Caché del navegador no actualizaba JavaScript
-
-**Causa:** El navegador cachea agresivamente los archivos `.js`.
-
-**Solución:** Versionado de archivos estáticos:
-
-```html
-<!-- Incrementar versión en cada deploy -->
-<script src="/static/js/app.js?v=5"></script>
-```
-
-### Problema 6: Normalización de claves entre API y GeoJSON
-
-**Causa:** La API devuelve claves como `"CCAA 01 Andalucía"` pero necesitamos `"ANDALUCÍA"` para hacer match con GeoJSON.
-
-**Solución:** Procesamiento diferenciado por nivel:
-
-```javascript
-data.datos.forEach(item => {
-    let clave;
-    
-    if (nivel === 'ccaa') {
-        clave = item.geo.replace(/^CCAA \d+ /, '').toUpperCase();
-    } else if (nivel === 'provincia') {
-        clave = item.geo.replace(/^Provincia \d+ /, '').toUpperCase();
-    } else if (nivel === 'municipio') {
-        clave = item.geo.replace(/^\d+ /, '').toUpperCase();
-    }
-    
-    datosMap[clave] = item;
-});
-```
-
----
-
-## 📊 Fuente de Datos
-
-Los datos provienen de los **Balances Trimestrales de Criminalidad** publicados por el Ministerio del Interior de España a través del Sistema Estadístico de Criminalidad (SEC).
-
-**Fuente oficial:** https://estadisticasdecriminalidad.ses.mir.es/publico/portalestadistico/balances
-
-**Periodo disponible:** 2015 - Diciembre 2025
-
-**Cobertura geográfica:**
-- Municipios con más de 20.000 habitantes
-- 52 provincias
-- 19 Comunidades y Ciudades Autónomas
-- Nivel nacional
-
-**Origen de los datos:** Policía Nacional, Guardia Civil, policías autonómicas y policías locales que reportan al SEC.
-
----
-
-## 📝 Metodología y Tratamiento de Datos
-
-### Problemática de los datos originales
-
-Los datos publicados por el Ministerio presentan dos retos principales:
-
-1. **Formato acumulado:** Las cifras son acumulativas por trimestre, lo que dificulta ver la evolución real periodo a periodo
-2. **Varianza poblacional:** La comparación directa entre territorios de tamaños muy diferentes no es significativa
-
-### Transformaciones aplicadas
-
-Para resolver estos problemas se han aplicado las siguientes transformaciones:
-
-- **Desagregación trimestral:** Cálculo matemático para obtener cifras por trimestre individual (restando el acumulado del trimestre anterior)
-- **Normalización por población:** Cruce con datos del INE para calcular tasas por cada 1.000 habitantes
-
-### Actualización de balances trimestrales
-
-Los CSV descargados del Ministerio deben guardarse en:
-
-```text
-data/import_balances_trimestrales/
-```
-
-Convención de nombre recomendada:
-
-```text
-balance_criminalidad_YYYY_TN.csv
-```
-
-Ejemplo:
-
-```text
-balance_criminalidad_2026_T1.csv
-```
-
-Cada nuevo balance puede incluir periodos ya publicados anteriormente. Esos datos históricos deben tratarse como una versión corregida por la fuente oficial: si el CSV nuevo contiene registros de un periodo que ya existe en la base de datos, se reemplazan los registros anteriores de ese periodo antes de insertar los nuevos.
-
-Regla operativa: **el último balance publicado por el Ministerio es la fuente vigente**, incluso para periodos históricos incluidos en el fichero. Esto evita mantener cifras antiguas cuando el Ministerio corrige, consolida o reclasifica datos de balances previos.
-
-### Diagrama de transformación de datos
-
-![Diagrama de transformación de datos](docs/assets/diagrama_transformacion_datos.svg)
-
-### Proceso de limpieza y enriquecimiento
-
-| Paso | Descripción |
-|------|-------------|
-| **Estandarización** | Conversión de cifras a enteros y fechas a formato estándar |
-| **Unificación de categorías** | Consolidación de delitos idénticos con nomenclatura variable entre periodos |
-| **Eliminación de duplicados** | Detección y corrección de entradas redundantes o erróneas |
-| **Integración de población** | Asignación de datos censales del INE por municipio, provincia y año |
-| **Desagregación trimestral** | Extracción de cifras individuales por trimestre |
-| **Cálculo de tasas** | Aplicación de fórmula: (delitos trimestrales / población) × 1.000 |
-
-### Evolución de la estructura de datos
-
-El Ministerio ha ampliado progresivamente su cobertura:
-
-| Año | Geografías | Tipologías | Registros/trimestre |
-|-----|------------|------------|---------------------|
-| 2016 | 221 | 8 | ~5.300 |
-| 2017 | 320+ | 14 | ~13.500 |
-| 2021 | 489 | 14 | ~22.000 |
-| 2023+ | ~500 | 19 | ~28.000 |
-
----
-
-## 🔢 Clasificación de Delitos
-
-### Criminalidad Convencional
-
-| Categoría | Descripción |
-|-----------|-------------|
-| **Homicidios** | Homicidios dolosos y asesinatos consumados e intentados |
-| **Delitos sexuales** | Agresiones sexuales con penetración y otros delitos contra la libertad sexual |
-| **Robos con violencia** | Robos con violencia e intimidación |
-| **Robos con fuerza** | En domicilios, establecimientos y otros |
-| **Hurtos** | Sustracciones sin fuerza ni violencia |
-| **Vehículos** | Sustracción de vehículos a motor |
-| **Tráfico de drogas** | Delitos relacionados con estupefacientes |
-| **Otras infracciones** | Resto de infracciones penales convencionales |
-
-### Cibercriminalidad (desde 2022)
-
-| Categoría | Descripción |
-|-----------|-------------|
-| **Estafas informáticas** | Fraudes online y phishing |
-| **Otros ciberdelitos** | Suplantación de identidad, hacking, propiedad intelectual, delitos sexuales online |
-
-Todas las categorías se agregan en **Total Criminalidad** (infracciones penales totales).
-
----
-
-## 👥 Datos de Población
-
-Los datos de población provienen del **Instituto Nacional de Estadística (INE)** a través del Censo anual de población.
-
-**Fuente oficial:** [Censo anual de población 2021-2025](https://www.ine.es/jaxiT3/Datos.htm?t=68065) - Población según municipio y sexo
-
-**Cobertura:**
-- **Periodo:** 2021 - 2025
-- **Desglose:** Por municipio, año y sexo (Total, Hombres, Mujeres)
-- **Registros:** 121.971 registros de población
-- **Municipios:** 8.132 municipios de España
-
-**Tablas de diccionario geográfico:**
-| Tabla | Registros | Descripción |
-|-------|-----------|-------------|
-| `comunidades` | 19 | Comunidades y Ciudades Autónomas (ID INE y nombre) |
-| `provincias` | 52 | Provincias vinculadas a su CCAA |
-| `municipios` | 8.132 | Municipios con ID único de 5 dígitos (CPRO + CMUN) |
-| `poblacion` | 121.971 | Población por municipio, año (2021-2025) y sexo |
-
-**Nota:** El código de municipio de 5 dígitos sigue el estándar INE (código de provincia + código de municipio) para facilitar el cruce con otros conjuntos de datos oficiales.
-
-### Actualización de población para nuevos años
-
-Cuando haya nuevos datos de población (ej: 2026) y datos de criminalidad del mismo año, seguir este proceso:
-
-**1. Descargar datos del INE:**
-   - Ir a [INE - Censo anual de población](https://www.ine.es/jaxiT3/Datos.htm?t=68065)
-   - Descargar CSV con población por municipio y sexo para el nuevo año
-
-**2. Importar a la tabla `poblacion`:**
-```sql
--- Insertar nuevos registros de población
-INSERT INTO poblacion (municipio_id, anio, sexo, valor)
-VALUES ('01001', 2026, 'Total', 2980),
-       ('01001', 2026, 'Hombres', 1490),
-       -- ... resto de municipios
-```
-
-**3. Actualizar población en `delitos_aux`:**
-
-Ejecutar las siguientes queries SQL para propagar la población a todos los niveles:
-
-```sql
--- Actualizar MUNICIPIOS (geo empieza con número)
-UPDATE delitos_aux da
-SET pob = p.valor
-FROM poblacion p
-WHERE da.geo ~ '^[0-9]'
-  AND EXTRACT(YEAR FROM da.periodo) = 2026
-  AND p.municipio_id = SUBSTRING(da.geo FROM 1 FOR 5)
-  AND p.anio = 2026
-  AND p.sexo = 'Total';
-
--- Actualizar PROVINCIAS (agregar municipios por provincia)
-UPDATE delitos_aux da
-SET pob = pob_prov.total_pob
-FROM (
-    SELECT m.provincia_id, SUM(p.valor) as total_pob
-    FROM poblacion p
-    JOIN municipios m ON p.municipio_id = m.id
-    WHERE p.sexo = 'Total' AND p.anio = 2026
-    GROUP BY m.provincia_id
-) pob_prov
-WHERE da.geo LIKE 'Provincia%'
-  AND EXTRACT(YEAR FROM da.periodo) = 2026
-  AND pob_prov.provincia_id = SUBSTRING(da.geo FROM 11 FOR 2);
-
--- Actualizar CCAA (agregar municipios por comunidad)
-UPDATE delitos_aux da
-SET pob = pob_ccaa.total_pob
-FROM (
-    SELECT m.comunidad_id, SUM(p.valor) as total_pob
-    FROM poblacion p
-    JOIN municipios m ON p.municipio_id = m.id
-    WHERE p.sexo = 'Total' AND p.anio = 2026
-    GROUP BY m.comunidad_id
-) pob_ccaa
-WHERE da.geo LIKE 'CCAA%'
-  AND EXTRACT(YEAR FROM da.periodo) = 2026
-  AND pob_ccaa.comunidad_id = SUBSTRING(da.geo FROM 6 FOR 2);
-
--- Actualizar NACIONAL (suma total)
-UPDATE delitos_aux da
-SET pob = (SELECT SUM(valor) FROM poblacion WHERE sexo = 'Total' AND anio = 2026)
-WHERE da.geo = 'NACIONAL'
-  AND EXTRACT(YEAR FROM da.periodo) = 2026;
-```
-
-**4. Verificar actualización:**
-```sql
--- Comprobar población nacional 2026
-SELECT geo, periodo, pob
-FROM delitos_aux
-WHERE geo = 'NACIONAL'
-  AND EXTRACT(YEAR FROM periodo) = 2026
-  AND tipo = 'Total Criminalidad';
-```
-
----
-
-## 🗺️ Datos Geográficos (GeoJSON)
-
-Los archivos GeoJSON para visualizar los mapas se obtienen del **Centro Nacional de Información Geográfica (CNIG)** del Instituto Geográfico Nacional (IGN).
+El script sobrescribe el JSON. Comprueba en el mapa municipal que aparecen ambas capas al acercarte a Barcelona y que desaparecen al cambiar a provincias y pulsar **Aplicar filtros**.
 
 ### Fuente oficial
 
@@ -555,70 +332,21 @@ El CNIG proporciona los datos separados por zona geográfica:
 
 **Importante:** Para tener el mapa completo de España (52 provincias) es necesario descargar **ambas** zonas y combinarlas.
 
-### Proceso de generación
+### Regenerar los mapas solo si cambian los límites
 
-1. **Descargar shapefiles del CNIG:**
-   ```bash
-   # Descargar desde el Centro de Descargas del CNIG:
-   # - recintos_autonomicas_inspire_peninbal_etrs89.zip
-   # - recintos_autonomicas_inspire_canarias_regcan95.zip
-   # - recintos_provinciales_inspire_peninbal_etrs89.zip
-   # - recintos_provinciales_inspire_canarias_regcan95.zip
-   # - recintos_municipales_inspire_peninbal_etrs89.zip
-   # - recintos_municipales_inspire_canarias_regcan95.zip
-
-   # Extraer en carpeta shapefiles/
-   unzip *.zip -d shapefiles/
-   ```
-
-2. **Instalar dependencias:**
-   ```bash
-   pip install geopandas pandas shapely
-   ```
-
-3. **Ejecutar script de procesamiento:**
-   ```bash
-   python scripts/procesar_mapas.py \
-       --input-dir ./shapefiles \
-       --output-dir ./data/mapas
-   ```
-
-4. **Resultado:** Se generan 3 archivos GeoJSON optimizados:
-   - `comunidades.geojson` - 19 CCAA
-   - `provincias.geojson` - 52 provincias (50 + Ceuta + Melilla)
-   - `municipios.geojson` - ~8.131 municipios
-
-### Script de procesamiento
-
-El script `scripts/procesar_mapas.py` realiza:
-
-1. **Combinación** de Península+Baleares con Canarias
-2. **Reproyección** a WGS84 (EPSG:4326) para compatibilidad con Leaflet
-3. **Simplificación** de geometrías para reducir tamaño de archivo
-4. **Exportación** a formato GeoJSON
+Extrae ambas zonas del CNIG en `data/mapas/shapefiles_cnig/`, conservando los archivos auxiliares de cada shapefile. Desde la raíz:
 
 ```bash
-# Ver ayuda del script
-python scripts/procesar_mapas.py --help
-
-# Procesar solo provincias
-python scripts/procesar_mapas.py --nivel provincias
-
-# Listar archivos disponibles
-python scripts/procesar_mapas.py --listar --input-dir ./shapefiles
+pip install geopandas pandas 'shapely>=2' 'pyshp>=2,<3'
+python scripts/procesar_mapas.py --input-dir data/mapas/shapefiles_cnig --output-dir data/mapas
+python scripts/generar_nacional.py
 ```
 
-### Tolerancia de simplificación
+El segundo script une los recintos autonómicos originales antes de simplificar el contorno nacional para evitar grietas entre comunidades.
 
-| Nivel | Tolerancia | Tamaño aproximado |
-|-------|------------|-------------------|
-| CCAA | 0.01 | ~50 KB |
-| Provincias | 0.005 | ~200 KB |
-| Municipios | 0.001 | ~5 MB |
+## Comparaciones por grupos
 
-Valores más altos = más simplificación = archivo más pequeño pero menos detalle.
-
----
+[Propuesta de modelo de datos y reglas de comparación](docs/comparaciones.md). Las tablas de dimensiones ya existen en el modelo paralelo. La interfaz de grupos y las fuentes de gobierno y demografía adicionales están pendientes.
 
 ## 🔮 Roadmap
 
@@ -626,7 +354,15 @@ Valores más altos = más simplificación = archivo más pequeño pero menos det
 - [x] Gráficos de evolución temporal
 - [x] Comparativas entre regiones
 
+### Modelo analítico en producción
+
+- [x] Archivo de balances originales, normalización por definición y consulta de revisiones en PostgreSQL.
+- [x] Comparación de varias tipologías y ubicaciones con huecos para trimestres incompatibles.
+- [x] Mapas sin CARTO, etiquetas municipales y referencias locales de carreteras y ríos.
+
 ### Próximas funcionalidades
+- [ ] [Compartir una estadística mediante una URL con los filtros aplicados](docs/comparaciones.md#enlaces-a-estadísticas-con-filtros)
+- [ ] [Filtrar municipios por puerto internacional y por días de lluvia, calor o frío extremos](docs/comparaciones.md#puertos-internacionales-y-clima)
 - [ ] Exportación de datos (CSV/Excel)
 - [ ] Búsqueda de municipios
 - [ ] Soporte offline con Service Workers
@@ -663,7 +399,7 @@ Este proyecto es de código abierto. Los datos de criminalidad son propiedad del
 ## 🙏 Agradecimientos
 
 - Ministerio del Interior de España por los datos públicos
-- OpenStreetMap por los mapas base
+- IGN y CNIG por los límites administrativos
 - Leaflet.js por la biblioteca de mapas
 - Chart.js por la biblioteca de gráficos
 - FastAPI por el framework backend

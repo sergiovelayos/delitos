@@ -395,10 +395,10 @@ function dibujarGrafico(datos, nivel, periodoInicial, periodoFinal, metrica = 't
     }
 
     datosFiltrados.forEach((serie, index) => {
-        if (index >= MAX_UBICACIONES) return;
 
-        const nombreLegible = extraerNombreLegible(serie.geo, nivel);
-        const color = COLORES[index];
+
+        const nombreLegible = serie.etiqueta || extraerNombreLegible(serie.geo, nivel);
+        const color = serie.color || COLORES[index];
 
         datasets.push({
             label: nombreLegible,
@@ -410,6 +410,8 @@ function dibujarGrafico(datos, nivel, periodoInicial, periodoFinal, metrica = 't
                 tasa: item.tasa_por_mil
             })),
             borderColor: color,
+            borderDash: serie.trazo || [],
+            pointStyle: serie.punto || "circle",
             backgroundColor: color + '20',
             borderWidth: 2,
             fill: false,
@@ -585,19 +587,21 @@ function llenarTablaResumen(datos, nivel, metrica = 'tasa') {
     if (!thead || !tbody || !container) return;
 
     // Filtrar series con suficientes datos
-    const series = datos.filter((s, i) => i < MAX_UBICACIONES && s.evolucion.length >= 2);
+    const series = datos.filter(s => s.evolucion.length >= 2);
     if (series.length === 0) return;
 
     // ── Cabecera dinámica ──────────────────────────────────────────────
     const trHead = document.createElement('tr');
     trHead.innerHTML = '<th class="col-ubicacion"></th>';
     series.forEach((serie, i) => {
-        const nombre = extraerNombreLegible(serie.geo, nivel);
-        trHead.innerHTML += `
-            <th class="col-metrica">
-                <span class="ubicacion-color" style="background:${COLORES[i]};display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle;"></span>
-                ${nombre}
-            </th>`;
+        const th = document.createElement('th');
+        th.className = 'col-metrica';
+        const marca = document.createElement('span');
+        marca.className = 'ubicacion-color';
+        marca.style.cssText = 'display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle';
+        marca.style.background = serie.color || COLORES[i];
+        th.append(marca, serie.etiqueta || extraerNombreLegible(serie.geo, nivel));
+        trHead.append(th);
     });
     thead.innerHTML = '';
     thead.appendChild(trHead);
