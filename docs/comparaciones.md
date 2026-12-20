@@ -1,6 +1,6 @@
 # Comparar grupos de territorios
 
-El [modelo paralelo](capas.md) ya contiene el histórico y las tablas para dimensiones adicionales. La comparación de ubicaciones individuales está disponible en [producción](https://delitos.hookponent.cc/comparativa.html) y en local. La creación de grupos por atributos sigue pendiente.
+El [modelo paralelo](capas.md) ya contiene el histórico y las tablas para dimensiones adicionales. La comparación de ubicaciones individuales está disponible en [producción](https://delitos.hookponent.cc/comparativa.html) y en local. La [comparación de gobiernos de T1 2026](gobiernos.md) está disponible en desarrollo. Los grupos personalizados siguen pendientes.
 
 ## Evolución en local
 

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,"><title>Gobiernos · Criminalidad en España</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;color:#142e44;font:15px/1.5 system-ui,sans-serif}
+main,nav{max-width:1180px;margin:auto;padding:18px 22px}header{background:#112e43}nav{display:flex;align-items:center;gap:22px;flex-wrap:wrap}nav strong{margin-right:auto;letter-spacing:1px;font-size:12px}nav,nav a{color:white}a{color:#076876;text-underline-offset:3px}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1px}h2{font-size:19px}section,details,form{background:white;border:1px solid #dce5eb;border-radius:14px;padding:18px;margin:14px 0}
+form,.row{display:flex;gap:16px;flex-wrap:wrap;align-items:center}select,button,input{font:inherit;accent-color:#066967}select,button{padding:9px 12px;border:1px solid #b5c6cf;background:white;color:inherit;border-radius:8px;max-width:100%}button,summary,select{cursor:pointer}button{background:#116968;color:white;border:none;font-weight:600}label{display:flex;align-items:center;gap:6px}#tipos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;font-size:14px;margin-top:12px}
+form details{width:100%;margin:0;padding:10px}summary{font-weight:600}#estado{background:#fff4d9;padding:12px 16px;border-radius:10px;color:#664310}#resumen{display:grid;grid-template-columns:1fr 1fr;gap:14px}.card{padding:16px;background:white;border-radius:12px;border-top:4px solid var(--party)}.card strong{color:var(--party);font-size:19px}.dato{font-size:26px;font-weight:650}small,.nota{font-size:13px;color:#496075}.valor{border-top:1px solid #e3eaee;padding-top:10px;margin-top:10px}#map{height:430px;background:#d9eaf1;border-radius:10px;margin-top:12px}.grafico{height:370px}.scroll{overflow:auto;max-height:460px}table{border-collapse:collapse;width:100%;text-align:left;font-size:14px}td,th{padding:7px;border-bottom:1px solid #e1e9ed}th{position:sticky;top:0;background:white}.row select{flex:1;min-width:120px}.leyenda{display:flex;gap:14px;flex-wrap:wrap;font-weight:600;font-size:13px;margin:12px 0}
+@media(max-width:640px){main{padding:12px}nav{gap:12px}nav strong{width:100%}section,.card,form{padding:12px}#resumen{gap:7px}.card{min-width:0;overflow-wrap:anywhere}.dato{font-size:20px}#map{height:340px}.grafico{height:410px}}
+</style>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</head>
+<body>
+<header><nav><strong>CRIMINALIDAD ESPAÑA</strong><a href="/">Mapa</a><a href="/comparativa.html">Evolución</a><b>Gobiernos</b></nav></header>
+<main>
+<h1>PSOE y PP · España</h1>
+<p>Grupos definidos por el partido titular de la alcaldía o la presidencia autonómica en el <b>primer trimestre de 2026</b>.</p>
+<form id="filtros">
+<select id="nivel" aria-label="Nivel"><option value="municipio">Municipios</option><option value="ccaa">CCAA y ciudades autónomas</option></select>
+<select id="metrica" aria-label="Métrica"><option value="tasa">Tasa por 1.000 hab.</option><option value="total">Valores absolutos</option></select>
+<label><input type="checkbox" id="psc"> Incluir PSC con PSOE</label>
+<details><summary id="seleccion">Tipologías</summary><div id="tipos"></div></details>
+<button>Aplicar filtros</button><span class="nota">PSOE incluye PSPV-PSOE, PSdeG-PSOE y PSE-EE. Cada delito se analiza por separado.</span>
+</form>
+<p id="estado" role="status">Cargando la muestra…</p>
+<div id="datos" hidden>
+<div id="resumen"></div>
+<section>
+<div class="row"><h2>Mapa · T1 2026</h2><select aria-label="Tipología del mapa" id="mapTipo"></select></div>
+<div class="leyenda" id="leyenda"></div>
+<div id="map"></div>
+<p class="nota">El color identifica el grupo. La intensidad indica el valor dentro de una escala común. Pulsa sobre un territorio para consultar sus cifras. En gris se muestran los territorios ajenos a la comparación o sin cifra.</p>
+<p id="formas" class="nota"></p>
+</section>
+<section>
+<h2>Evolución trimestral de los mismos territorios</h2>
+<p class="nota">La composición se fija en T1 2026. Las líneas muestran la trayectoria de esos territorios, incluso si en otros trimestres gobernaba otro partido. Se deja un hueco si falta algún miembro del grupo.</p>
+<div class="grafico"><canvas id="evolucion"></canvas></div>
+</section>
+<details><summary>Territorios incluidos, exclusiones y fuentes</summary>
+<label>Buscar <input id="buscar" type="search" placeholder="Municipio o comunidad"></label>
+<div class="scroll"><table><thead id="cabecera"></thead><tbody id="filas"></tbody></table></div></details>
+</div>
+<section><h2>Cómo interpretar los resultados</h2>
+<p>La tasa de cada grupo divide la suma de infracciones entre la suma de habitantes de ese año y multiplica por 1.000. El tamaño de las ciudades, el turismo o la estructura demográfica pueden afectar al resultado. Esta comparación descriptiva no permite atribuir diferencias al partido.</p>
+<p class="nota">Muestra municipal provisional centrada en grandes ciudades. Se ha reconstruido con <a href="https://www.politicaelectoral.com/es/espana/municipios/">Política Electoral</a>, el <a href="https://analisi.transparenciacatalunya.cat/Sector-P-blic/Composici-dels-plens-d-ajuntaments-consells-comarc/nm3n-3vbj">registro de Cataluña</a> y fuentes de relevos. La cobertura es mayor en Cataluña. Presidencias según el <a href="https://www.senado.es/web/conocersenado/biblioteca/dossieresareastematicas/detalle/index.html">Senado</a> y nombramientos del BOE. Ceuta y Melilla se computan solo en el nivel autonómico. No se asignan coaliciones ni partidos a territorios sin identificar. Datos de Interior e INE.</p>
+</section>
+</main><script src="/static/js/grupos.js"></script></body></html>

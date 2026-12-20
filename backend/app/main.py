@@ -8,6 +8,7 @@ from fastapi import FastAPI, HTTPException
 
 from fastapi.responses import FileResponse, HTMLResponse
 
+from app.grupos import instalar
 from app.database import get_db_connection
 from app.legacy import app as interfaz, frontend_path
 
@@ -130,4 +131,12 @@ def evolucion(nivel: Nivel, geo1: str, geo2: Optional[str] = None, tipologia: Op
 
 
 # Reutiliza las páginas, los estáticos, /health y las geometrías de la aplicación.
+instalar(app, consultar)
+
+
+@app.get("/grupos.html")
+def grupos_html():
+    return FileResponse(frontend_path / "grupos.html")
+
+
 app.mount("/", interfaz)

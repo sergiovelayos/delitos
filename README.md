@@ -2,6 +2,8 @@
 
 Aplicación web para la visualización interactiva de datos de criminalidad en España con soporte multi-nivel (Nacional, CCAA, Provincias, Municipios).
 
+[Comparar gobiernos en desarrollo](docs/gobiernos.md) · [Abrir muestra de T1 2026](http://127.0.0.1:8012/grupos.html)
+
 **🌐 Demo en producción:** https://delitos.hookponent.cc
 
 [Probar Evolución](docs/comparaciones.md#evolución-en-local) · [Actualizar los balances y el censo](#actualización-trimestral) · [Mapas locales](#mapas-locales)
