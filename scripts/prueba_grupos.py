@@ -48,3 +48,9 @@ assert len(barcelona['territorios']) == 49
 assert all(t['id'].startswith('M08') for t in barcelona['territorios'])
 sin_psc = consultar('municipio',False,ccaa='C09')['series'][0]
 assert sin_psc['n']==0 and all(p['tasa'] is None for p in sin_psc['puntos'])
+
+with urlopen('http://127.0.0.1:8012/api/grupos/ambitos', timeout=10) as respuesta:
+    ambitos = json.load(respuesta)
+    assert len({a['provincia'] for a in ambitos}) == 50
+    assert len({a['ccaa'] for a in ambitos}) == 17
+    print('Ámbitos municipales OK')

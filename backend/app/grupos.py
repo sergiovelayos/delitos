@@ -12,13 +12,17 @@ CORTE = date(2026, 3, 1)
 def instalar(app, consultar):
     @app.get('/api/grupos/ambitos')
     def ambitos():
-        return consultar("""SELECT DISTINCT c.id AS ccaa, c.nombre AS comunidad,
+        return consultar("""WITH municipios AS MATERIALIZED (
+                SELECT territorio FROM analisis.delitos_csv
+                WHERE nivel='municipio' AND periodo=%s AND tipo='Total infracciones penales'
+                AND habitantes>0 AND trimestral IS NOT NULL
+            )
+            SELECT DISTINCT c.id AS ccaa, c.nombre AS comunidad,
                             p.id AS provincia, p.nombre AS nombre
-            FROM analisis.delitos_csv d JOIN modelo.territorio t ON t.id=d.territorio
+            FROM municipios d JOIN modelo.territorio t ON t.id=d.territorio
             JOIN modelo.territorio p ON p.id=t.superior AND p.nivel='provincia'
             JOIN modelo.territorio c ON c.id=p.superior AND c.nivel='ccaa'
-            WHERE d.nivel='municipio' AND d.periodo=%s AND d.tipo='Total infracciones penales'
-            AND d.habitantes>0 AND d.trimestral IS NOT NULL ORDER BY c.nombre,p.nombre""", (CORTE,))
+            ORDER BY c.nombre,p.nombre""", (CORTE,))
 
     @app.get('/api/grupos')
     def grupos(nivel: Literal['municipio','ccaa']='municipio', psc: bool=False,
